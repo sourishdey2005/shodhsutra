@@ -4,256 +4,378 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShodhSutra — Multi-Document Research Workbench</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap)" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
   <script>
-    mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            serif: ['Newsreader', 'Georgia', 'serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          }
-        }
-      }
+    if (typeof mermaid !== 'undefined') {
+      mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
     }
   </script>
   <style>
-    body { background-color: #FAF9F6; color: #18181B; }
-    .editorial-card { background: #FFFFFF; border: 1px solid #E4E4E7; }
-    .prose h1, .prose h2, .prose h3 {
-      font-family: 'Newsreader', Georgia, serif;
-      font-weight: 600;
-      color: #09090B;
-      margin-top: 1.25rem;
-      margin-bottom: 0.45rem;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-main: #FAF9F6;
+      --bg-sidebar: #F6F5F2;
+      --bg-white: #FFFFFF;
+      --bg-subtle: #F4F4F5;
+      --border: #E4E4E7;
+      --border-strong: #D4D4D8;
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+      --accent: #4F46E5;
+      --accent-hover: #4338CA;
+      --dark-btn: #18181B;
+      --dark-btn-hover: #27272A;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
-    .prose h2 { font-size: 1.25rem; }
-    .prose h3 { font-size: 1.08rem; }
-    .prose p { margin-bottom: 0.7rem; line-height: 1.65; color: #27272A; }
-    .prose ul, .prose ol { padding-left: 1.25rem; margin-bottom: 0.75rem; list-style-type: disc; }
-    .prose ol { list-style-type: decimal; }
-    .prose li { margin-bottom: 0.35rem; color: #27272A; }
-    .prose strong { color: #09090B; font-weight: 600; }
-    .prose table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 1rem 0;
-      font-size: 0.79rem;
-      background: #FFFFFF;
-      display: block;
-      overflow-x: auto;
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    .prose th {
-      background: #F4F4F5;
-      color: #18181B;
-      font-weight: 600;
-      text-align: left;
-      padding: 0.55rem 0.65rem;
-      border: 1px solid #D4D4D8;
-      white-space: nowrap;
+
+    /* Header */
+    header {
+      background: var(--bg-white);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 12px;
     }
-    .prose td {
-      padding: 0.55rem 0.65rem;
-      border: 1px solid #E4E4E7;
-      vertical-align: top;
-      color: #3F3F46;
-      min-width: 110px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--dark-btn); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-serif); font-size: 16px; font-weight: 600;
     }
-    .prose code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      background: #F4F4F5;
-      padding: 0.12rem 0.35rem;
-      border-radius: 4px;
-      color: #1E1B4B;
-      border: 1px solid #E4E4E7;
+    .brand h1 { font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .badge-pill {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.04em; padding: 3px 10px; border-radius: 999px;
+      background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border);
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; display: inline-block; }
+    .status-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); margin-right: 8px; }
+
+    /* Buttons & Inputs */
+    button {
+      font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+      border-radius: 8px; padding: 8px 14px; cursor: pointer; transition: 0.15s ease;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-dark { background: var(--dark-btn); color: #fff; border: 1px solid var(--dark-btn); }
+    .btn-dark:hover:not(:disabled) { background: var(--dark-btn-hover); }
+    .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); width: 100%; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-outline { background: var(--bg-white); color: var(--text-secondary); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
+    .btn-sm { padding: 5px 10px; border-radius: 6px; }
+
+    input[type="url"], input[type="text"] {
+      width: 100%; font-family: var(--font-sans); font-size: 12px;
+      background: var(--bg-white); color: var(--text-primary);
+      border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 11px;
+      outline: none;
+    }
+    input[type="url"]:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    /* Main 3-Column Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 26% 41% 33%;
+      overflow: hidden;
+    }
+
+    /* Left Column */
+    aside {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      overflow-y: auto;
+    }
+    .card {
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-title { font-size: 12px; font-weight: 600; }
+    .mono-muted { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .url-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .divider {
+      display: flex; align-items: center; text-align: center;
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+      text-transform: uppercase; margin: 8px 0;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid var(--border); }
+    .divider span { padding: 0 8px; }
+
+    .file-drop {
+      display: block; border: 1px dashed var(--border-strong); border-radius: 8px;
+      padding: 12px; text-align: center; cursor: pointer; background: #FAFAFA;
+      margin-bottom: 10px; transition: 0.15s ease;
+    }
+    .file-drop:hover { border-color: var(--accent); background: #EEF2FF; }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px;
+      color: var(--text-secondary); margin-bottom: 10px; cursor: pointer;
+    }
+    .section-label-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 0 4px;
+    }
+    .count-pill {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      background: #E4E4E7; padding: 2px 8px; border-radius: 999px;
+    }
+    .paper-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; }
+    .paper-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; }
+    .paper-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .paper-title { font-weight: 600; line-height: 1.35; }
+    .remove-btn { background: none; border: none; padding: 0 4px; color: var(--text-muted); font-size: 12px; }
+    .remove-btn:hover { color: #E11D48; }
+    .paper-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin: 4px 0 8px; }
+    .paper-fields { border-top: 1px solid var(--bg-subtle); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+    .paper-fields strong { color: var(--text-primary); }
+
+    /* Center Column */
+    .center-pane {
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+    }
+    .pane-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .pane-header h2 { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
+    .pane-sub { font-size: 12px; color: var(--text-muted); }
+    .empty-state {
+      background: var(--bg-white); border: 1px solid var(--border); border-radius: 12px;
+      padding: 28px 20px; text-align: center; margin-top: 20px;
+    }
+    .empty-state h3 { font-family: var(--font-serif); font-size: 16px; margin-bottom: 6px; }
+    .empty-state p { font-size: 12px; color: var(--text-muted); max-width: 380px; margin: 0 auto; line-height: 1.6; }
+
+    /* Right Column (Chat) */
+    .chat-pane {
+      background: var(--bg-white);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      background: #FAFAFA; display: flex; justify-content: space-between; align-items: center;
+    }
+    .chat-header h2 { font-size: 12px; font-weight: 600; }
+    .chat-box {
+      flex: 1; padding: 16px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .prompt-box {
+      background: #FAFAFA; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; font-size: 12px; color: var(--text-secondary);
+    }
+    .prompt-link {
+      display: block; text-align: left; background: none; border: none;
+      padding: 3px 0; color: var(--accent); font-size: 12px;
+    }
+    .prompt-link:hover { text-decoration: underline; }
+    .msg-user {
+      align-self: flex-end; background: var(--dark-btn); color: #fff;
+      border-radius: 12px; padding: 10px 14px; max-width: 85%; font-size: 12px; line-height: 1.5;
+    }
+    .msg-bot {
+      align-self: flex-start; background: #FAFAFA; border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; max-width: 95%; font-size: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    details.think-box {
+      background: var(--bg-white); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 11px; color: var(--text-muted);
+    }
+    details.think-box summary { cursor: pointer; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
+    .think-body { margin-top: 6px; font-family: var(--font-mono); white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
+    .audit-badge {
+      padding-top: 6px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px;
+    }
+    .chat-form {
+      padding: 12px; border-top: 1px solid var(--border);
+      background: #FAFAFA; display: flex; gap: 8px;
+    }
+
+    /* Prose Markdown Styling */
+    .prose h2, .prose h3 { font-family: var(--font-serif); font-weight: 600; margin: 14px 0 6px; color: #09090B; }
+    .prose h3 { font-size: 16px; }
+    .prose p { margin-bottom: 10px; line-height: 1.65; font-size: 13px; color: #27272A; }
+    .prose ul, .prose ol { padding-left: 20px; margin-bottom: 10px; font-size: 13px; }
+    .prose li { margin-bottom: 4px; }
+    .prose table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; background: #fff; display: block; overflow-x: auto; }
+    .prose th { background: var(--bg-subtle); font-weight: 600; text-align: left; padding: 8px 10px; border: 1px solid var(--border-strong); }
+    .prose td { padding: 8px 10px; border: 1px solid var(--border); vertical-align: top; }
+    .prose code { font-family: var(--font-mono); font-size: 11px; background: var(--bg-subtle); padding: 2px 5px; border-radius: 4px; }
+
+    /* Footer */
+    footer {
+      background: var(--bg-white); border-top: 1px solid var(--border);
+      padding: 8px 24px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--text-muted); flex-shrink: 0;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      main { grid-template-columns: 1fr; overflow: visible; }
+      .chat-pane { height: 500px; }
+    }
   </style>
 </head>
-<body class="min-h-screen md:h-screen flex flex-col md:overflow-hidden antialiased selection:bg-indigo-100 selection:text-indigo-950">
+<body>
 
-  <!-- Top Editorial Header -->
-  <header class="bg-white border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-serif text-base font-semibold tracking-tight shadow-2xs">
-        श
-      </div>
-      <div class="flex items-center gap-2.5">
-        <h1 class="font-serif text-xl font-semibold tracking-tight text-zinc-900">ShodhSutra</h1>
-        <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
-          Hybrid RAG • Isolated Session
-        </span>
-      </div>
+  <header>
+    <div class="brand">
+      <div class="logo-box">श</div>
+      <h1>ShodhSutra</h1>
+      <span class="badge-pill">Hybrid RAG • Isolated Session</span>
     </div>
 
-    <div class="flex items-center gap-2">
-      <div id="healthStatus" class="hidden xl:flex items-center gap-1.5 text-xs text-zinc-500 mr-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+    <div class="header-actions">
+      <div class="status-wrap">
+        <span class="status-dot"></span>
         <span>Nemotron 4-Brain + RRF Ready</span>
       </div>
-
-      <button onclick="downloadBibtex()"
-        class="bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 transition cursor-pointer">
-        Export .bib
-      </button>
-
-      <button onclick="generateSynthesis()" id="synthBtn"
-        class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium px-4 py-2 rounded-lg shadow-2xs transition cursor-pointer">
-        Synthesize Literature Matrix
-      </button>
-
-      <button onclick="clearCorpus()"
-        class="bg-white hover:bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 transition cursor-pointer">
-        Clear Session
-      </button>
+      <button onclick="downloadBibtex()" class="btn-outline">Export .bib</button>
+      <button onclick="generateSynthesis()" id="synthBtn" class="btn-dark">Synthesize Literature Matrix</button>
+      <button onclick="clearCorpus()" class="btn-outline">Clear Session</button>
     </div>
   </header>
 
-  <!-- Main 3-Column Research Studio -->
-  <main class="flex-1 grid grid-cols-12 md:overflow-hidden">
-
-    <!-- Left Column: File Dropzone, Direct arXiv/PDF URL Ingestion & Paper Cards -->
-    <aside class="col-span-12 md:col-span-3 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#F6F5F2] p-4 flex flex-col gap-3.5 md:overflow-y-auto">
-      <div id="dropZone" class="editorial-card rounded-xl p-3.5 shadow-2xs transition space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-zinc-800">Ingest Research Corpus</span>
-          <span class="text-[11px] font-mono text-zinc-400">PDF • DOCX • arXiv</span>
+  <main>
+    <!-- Left Column -->
+    <aside>
+      <div id="dropZone" class="card">
+        <div class="card-header">
+          <span class="card-title">Ingest Research Corpus</span>
+          <span class="mono-muted">PDF • DOCX • arXiv</span>
         </div>
 
-        <!-- Direct arXiv / PDF URL Bar -->
-        <div class="flex gap-1.5">
-          <input id="urlInput" type="url" placeholder="Paste arXiv or PDF URL..."
-            class="flex-1 bg-zinc-50 border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-indigo-600" />
-          <button onclick="importFromUrl()" id="urlBtn"
-            class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition cursor-pointer">
-            Fetch
-          </button>
+        <div class="url-row">
+          <input id="urlInput" type="url" placeholder="Paste arXiv or PDF URL..." />
+          <button onclick="importFromUrl()" id="urlBtn" class="btn-dark btn-sm">Fetch</button>
         </div>
 
-        <div class="relative flex items-center py-0.5">
-          <div class="flex-grow border-t border-zinc-200"></div>
-          <span class="shrink mx-2 text-[10px] font-mono uppercase text-zinc-400">or upload files</span>
-          <div class="flex-grow border-t border-zinc-200"></div>
-        </div>
+        <div class="divider"><span>or upload files</span></div>
 
-        <label class="block border border-dashed border-zinc-300 hover:border-indigo-500 rounded-lg p-3 text-center cursor-pointer bg-zinc-50/70 transition">
+        <label class="file-drop">
           <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt" class="hidden" onchange="updateFileLabel()" />
-          <div id="fileLabel" class="text-xs text-zinc-700 font-medium">Select or drop local files</div>
-          <div class="text-[11px] text-zinc-400 mt-0.5">Multi-file batch supported</div>
+          <div id="fileLabel" style="font-size:12px; font-weight:500;">Select or drop local files</div>
+          <div style="font-size:11px; color:#71717A; margin-top:2px;">Multi-file batch supported</div>
         </label>
 
-        <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
-          <input id="visionToggle" type="checkbox" checked class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600" />
+        <label class="checkbox-row">
+          <input id="visionToggle" type="checkbox" checked />
           <span>Extract figures & tables (VL-120B)</span>
         </label>
 
-        <button onclick="uploadFiles()" id="uploadBtn"
-          class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium py-2 rounded-lg transition shadow-2xs cursor-pointer">
-          Index & Profile Files
-        </button>
+        <button onclick="uploadFiles()" id="uploadBtn" class="btn-primary">Index & Profile Files</button>
       </div>
 
-      <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Session Corpus</span>
-        <span id="paperCount" class="text-xs font-mono font-semibold text-zinc-700 bg-zinc-200/70 px-2 py-0.5 rounded-full">0</span>
+      <div class="section-label-row">
+        <span class="mono-muted" style="text-transform:uppercase; letter-spacing:0.05em;">Session Corpus</span>
+        <span id="paperCount" class="count-pill">0</span>
       </div>
 
-      <div id="paperList" class="flex flex-col gap-2.5 pb-4"></div>
+      <div id="paperList" class="paper-list"></div>
     </aside>
 
-    <!-- Center Column: Methodology Lineage Diagram + Literature Review Matrix -->
-    <section class="col-span-12 md:col-span-5 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#FAF9F6] p-5 md:overflow-y-auto flex flex-col">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-zinc-200">
+    <!-- Center Column -->
+    <section class="center-pane">
+      <div class="pane-header">
         <div>
-          <h2 class="font-serif text-lg font-semibold text-zinc-900">Literature Synthesis & Lineage</h2>
-          <p class="text-xs text-zinc-500">Methodology graph, comparative matrix, and gap analysis</p>
+          <h2>Literature Synthesis & Lineage</h2>
+          <p class="pane-sub">Methodology graph, comparative matrix, and gap analysis</p>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button onclick="copySynthesisMarkdown()" id="copyMdBtn"
-            class="text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2.5 py-1.5 rounded-md transition cursor-pointer">
-            Copy Markdown
-          </button>
-          <button onclick="copySynthesisLatex()" id="copyTexBtn"
-            class="text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2.5 py-1.5 rounded-md transition cursor-pointer">
-            Copy LaTeX
-          </button>
+        <div style="display:flex; gap:6px;">
+          <button onclick="copySynthesisMarkdown()" id="copyMdBtn" class="btn-outline btn-sm">Copy Markdown</button>
+          <button onclick="copySynthesisLatex()" id="copyTexBtn" class="btn-outline btn-sm">Copy LaTeX</button>
         </div>
       </div>
 
-      <!-- Mermaid Methodology Lineage Diagram Container -->
-      <div id="graphContainer" class="hidden editorial-card rounded-xl p-3.5 mb-4 overflow-x-auto">
-        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Methodology Lineage Graph</div>
-        <div id="mermaidRender" class="flex justify-center"></div>
+      <div id="graphContainer" class="card hidden" style="margin-bottom:14px; overflow-x:auto;">
+        <div class="mono-muted" style="text-transform:uppercase; font-size:10px; margin-bottom:8px;">Methodology Lineage Graph</div>
+        <div id="mermaidRender" style="display:flex; justify-content:center;"></div>
       </div>
 
-      <div id="synthesisOutput" class="prose text-sm flex-1">
-        <div class="editorial-card rounded-xl p-6 text-center my-6">
-          <p class="font-serif text-base text-zinc-800 mb-1">No synthesis generated yet</p>
-          <p class="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">
-            Upload local papers or paste an <strong>arXiv URL</strong> on the left, then click <strong>Synthesize Literature Matrix</strong> to render the methodology lineage graph and comparative table.
+      <div id="synthesisOutput" class="prose">
+        <div class="empty-state">
+          <h3>No synthesis generated yet</h3>
+          <p>
+            Upload local papers or paste an <strong>arXiv URL</strong> on the left, then click
+            <strong>Synthesize Literature Matrix</strong> to render the methodology lineage graph and comparative table.
           </p>
         </div>
       </div>
     </section>
 
-    <!-- Right Column: Hybrid RRF Citation-Grounded Q&A + Faithfulness Auditor -->
-    <section class="col-span-12 md:col-span-4 bg-white flex flex-col h-[540px] md:h-auto md:overflow-hidden">
-      <div class="px-4 py-3 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70 shrink-0">
+    <!-- Right Column -->
+    <section class="chat-pane">
+      <div class="chat-header">
         <div>
-          <h2 class="text-xs font-semibold text-zinc-900">Citation-Grounded Research Q&A</h2>
-          <p class="text-[11px] text-zinc-500">Hybrid RRF retrieval + automated faithfulness audit</p>
+          <h2>Citation-Grounded Research Q&A</h2>
+          <div style="font-size:11px; color:#71717A;">Hybrid RRF retrieval + automated faithfulness audit</div>
         </div>
-        <span id="routeBadge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
-          IDLE
-        </span>
+        <span id="routeBadge" class="badge-pill" style="font-size:10px;">IDLE</span>
       </div>
 
-      <div id="chatBox" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3.5 text-sm">
-        <div class="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3.5 text-xs text-zinc-600 leading-relaxed">
-          <span class="font-semibold text-zinc-800 block mb-1.5">Suggested research prompts:</span>
-          <div class="space-y-1">
-            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
-              Compare the datasets, architectures, and key metrics across all papers.
-            </button>
-            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
-              What methodological limitations or failure modes do these papers report?
-            </button>
-            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
-              Summarize the entire corpus with exact page citations for each claim.
-            </button>
-          </div>
+      <div id="chatBox" class="chat-box">
+        <div class="prompt-box">
+          <div style="font-weight:600; color:#18181B; margin-bottom:6px;">Suggested research prompts:</div>
+          <button type="button" onclick="usePrompt(this.innerText)" class="prompt-link">
+            Compare the datasets, architectures, and key metrics across all papers.
+          </button>
+          <button type="button" onclick="usePrompt(this.innerText)" class="prompt-link">
+            What methodological limitations or failure modes do these papers report?
+          </button>
+          <button type="button" onclick="usePrompt(this.innerText)" class="prompt-link">
+            Summarize the entire corpus with exact page citations for each claim.
+          </button>
         </div>
       </div>
 
-      <form onsubmit="sendQuery(event)" class="p-3 border-t border-zinc-200 bg-zinc-50/70 flex gap-2 shrink-0">
-        <input id="queryInput" type="text" placeholder="Ask a question across your papers..." required
-          class="flex-1 bg-white border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-indigo-600" />
-        <button type="submit" id="sendBtn"
-          class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-medium transition cursor-pointer">
-          Ask
-        </button>
+      <form onsubmit="sendQuery(event)" class="chat-form">
+        <input id="queryInput" type="text" placeholder="Ask a question across your papers..." required />
+        <button type="submit" id="sendBtn" class="btn-dark">Ask</button>
       </form>
     </section>
-
   </main>
 
-  <!-- Minimalist Editorial Footer -->
-  <footer class="bg-white border-t border-zinc-200 px-6 py-2 flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
+  <footer>
     <span>ShodhSutra v2.0 • Hybrid RRF Multi-Document Research Workbench</span>
-    <span class="font-medium text-zinc-800">Made by Sourish Dey</span>
+    <span style="font-weight:500; color:#18181B;">Made by Sourish Dey</span>
   </footer>
 
   <script>
-    // Per-browser isolated workspace UUID
     function getSessionId() {
       let sid = localStorage.getItem('shodhsutra_session_id');
       if (!sid) {
@@ -269,18 +391,12 @@
 
     let rawSynthesisMarkdown = "";
 
-    // Drag-and-drop support
     const dropZone = document.getElementById('dropZone');
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/30');
-    });
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
-    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#4F46E5'; });
+    dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#E4E4E7'; });
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
-      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+      dropZone.style.borderColor = '#E4E4E7';
       if (e.dataTransfer.files.length) {
         document.getElementById('fileInput').files = e.dataTransfer.files;
         updateFileLabel();
@@ -290,13 +406,9 @@
     function updateFileLabel() {
       const files = document.getElementById('fileInput').files;
       const label = document.getElementById('fileLabel');
-      if (files.length === 1) {
-        label.innerText = files[0].name;
-      } else if (files.length > 1) {
-        label.innerText = `${files.length} research files ready`;
-      } else {
-        label.innerText = "Select or drop local files";
-      }
+      if (files.length === 1) label.innerText = files[0].name;
+      else if (files.length > 1) label.innerText = `${files.length} research files ready`;
+      else label.innerText = "Select or drop local files";
     }
 
     function usePrompt(text) {
@@ -312,29 +424,22 @@
       document.getElementById('paperCount').innerText = data.papers.length;
 
       if (!data.papers.length) {
-        list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6">No papers in your session yet.</div>`;
+        list.innerHTML = `<div style="font-size:12px; color:#71717A; text-align:center; padding:24px 0;">No papers in your session yet.</div>`;
         return;
       }
 
       list.innerHTML = data.papers.map(p => `
-        <div class="editorial-card rounded-xl p-3 text-xs shadow-2xs group">
-          <div class="flex items-start justify-between gap-2">
-            <div class="font-semibold text-zinc-900 leading-snug line-clamp-2" title="${p.title}">${p.title}</div>
-            <button onclick="removePaper('${encodeURIComponent(p.filename)}')" title="Remove paper"
-              class="text-zinc-400 hover:text-rose-600 text-xs px-1 opacity-70 group-hover:opacity-100 transition cursor-pointer">✕</button>
+        <div class="paper-card">
+          <div class="paper-card-top">
+            <div class="paper-title" title="${p.title}">${p.title}</div>
+            <button onclick="removePaper('${encodeURIComponent(p.filename)}')" class="remove-btn" title="Remove paper">✕</button>
           </div>
-          <div class="text-[11px] text-zinc-500 truncate mt-0.5" title="${p.authors || ''}">${p.authors || ''}</div>
-          <div class="flex items-center gap-1.5 mt-1 mb-2 text-[11px] font-mono text-zinc-500">
-            <span class="truncate max-w-[125px]" title="${p.filename}">${p.filename}</span>
-            <span>•</span>
-            <span>${p.page_count}p</span>
-            <span>•</span>
-            <span>${p.year}</span>
-          </div>
-          <div class="space-y-1 text-[11px] text-zinc-600 border-t border-zinc-100 pt-2">
-            <div><span class="font-medium text-zinc-800">Problem:</span> ${p.problem}</div>
-            <div><span class="font-medium text-zinc-800">Method:</span> ${p.methodology}</div>
-            <div><span class="font-medium text-zinc-800">Metrics:</span> ${p.metrics}</div>
+          <div style="font-size:11px; color:#71717A; margin-top:2px;">${p.authors || ''}</div>
+          <div class="paper-meta">${p.filename} • ${p.page_count}p • ${p.year}</div>
+          <div class="paper-fields">
+            <div><strong>Problem:</strong> ${p.problem}</div>
+            <div><strong>Method:</strong> ${p.methodology}</div>
+            <div><strong>Metrics:</strong> ${p.metrics}</div>
           </div>
         </div>
       `).join('');
@@ -353,10 +458,7 @@
         const res = await fetch('/api/ingest-url', {
           method: 'POST',
           headers: sessionHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            url,
-            enable_vision: document.getElementById('visionToggle').checked
-          })
+          body: JSON.stringify({ url, enable_vision: document.getElementById('visionToggle').checked })
         });
         if (!res.ok) {
           const err = await res.json();
@@ -380,17 +482,11 @@
       btn.disabled = true;
 
       const formData = new FormData();
-      for (const file of input.files) {
-        formData.append('files', file);
-      }
+      for (const file of input.files) formData.append('files', file);
       formData.append('enable_vision', document.getElementById('visionToggle').checked);
 
       try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: sessionHeaders(),
-          body: formData
-        });
+        const res = await fetch('/api/upload', { method: 'POST', headers: sessionHeaders(), body: formData });
         if (!res.ok) {
           const err = await res.json();
           alert(err.detail || "Upload failed.");
@@ -405,10 +501,7 @@
     }
 
     async function removePaper(encodedName) {
-      await fetch(`/api/papers/${encodedName}`, {
-        method: 'DELETE',
-        headers: sessionHeaders()
-      });
+      await fetch(`/api/papers/${encodedName}`, { method: 'DELETE', headers: sessionHeaders() });
       loadPapers();
     }
 
@@ -430,23 +523,15 @@
 
       btn.innerText = "Synthesizing Corpus...";
       btn.disabled = true;
-      output.innerHTML = `
-        <div class="editorial-card rounded-xl p-6 text-center my-6">
-          <div class="text-xs font-mono text-indigo-600 animate-pulse">
-            Nemotron-3-Ultra-550B is building cross-paper synthesis & methodology graph...
-          </div>
-        </div>`;
+      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Nemotron-3-Ultra-550B is building cross-paper synthesis & methodology graph...</p></div>`;
 
       try {
-        const res = await fetch('/api/synthesize', {
-          method: 'POST',
-          headers: sessionHeaders()
-        });
+        const res = await fetch('/api/synthesize', { method: 'POST', headers: sessionHeaders() });
         const data = await res.json();
         rawSynthesisMarkdown = data.synthesis;
-        output.innerHTML = marked.parse(rawSynthesisMarkdown);
+        output.innerHTML = typeof marked !== 'undefined' ? marked.parse(rawSynthesisMarkdown) : `<pre>${rawSynthesisMarkdown}</pre>`;
 
-        if (data.mermaid && data.mermaid.trim()) {
+        if (data.mermaid && data.mermaid.trim() && typeof mermaid !== 'undefined') {
           graphBox.classList.remove('hidden');
           try {
             const { svg } = await mermaid.render('mermaid-svg-' + Date.now(), data.mermaid);
@@ -494,16 +579,10 @@
     }
 
     async function clearCorpus() {
-      await fetch('/api/clear', {
-        method: 'POST',
-        headers: sessionHeaders()
-      });
+      await fetch('/api/clear', { method: 'POST', headers: sessionHeaders() });
       rawSynthesisMarkdown = "";
       document.getElementById('graphContainer').classList.add('hidden');
-      document.getElementById('synthesisOutput').innerHTML = `
-        <div class="editorial-card rounded-xl p-6 text-center my-6">
-          <p class="text-xs text-zinc-500">Session corpus cleared. Upload files or paste an arXiv URL to begin.</p>
-        </div>`;
+      document.getElementById('synthesisOutput').innerHTML = `<div class="empty-state"><p>Session corpus cleared. Upload files or paste an arXiv URL to begin.</p></div>`;
       loadPapers();
     }
 
@@ -519,23 +598,19 @@
       const chatBox = document.getElementById('chatBox');
 
       const userDiv = document.createElement('div');
-      userDiv.className = "self-end bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 max-w-[85%] text-xs leading-relaxed shadow-2xs";
+      userDiv.className = "msg-user";
       userDiv.innerText = query;
       chatBox.appendChild(userDiv);
 
       const botWrapper = document.createElement('div');
-      botWrapper.className = "self-start bg-zinc-50 border border-zinc-200 rounded-xl p-3.5 max-w-[95%] text-xs space-y-2";
+      botWrapper.className = "msg-bot";
       botWrapper.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <details class="hidden flex-1 text-[11px] text-zinc-500 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
-            <summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-zinc-500 select-none">
-              Model Reasoning Trace
-            </summary>
-            <div class="think-body mt-1.5 font-mono whitespace-pre-wrap text-[11px] text-zinc-500 max-h-32 overflow-y-auto"></div>
-          </details>
-        </div>
-        <div class="ans-body prose text-xs"><span class="text-zinc-400 animate-pulse">Running Hybrid RRF retrieval & reasoning...</span></div>
-        <div class="audit-badge hidden pt-1.5 border-t border-zinc-200/80 flex items-center justify-between text-[10px] font-mono"></div>
+        <details class="think-box hidden">
+          <summary>Model Reasoning Trace</summary>
+          <div class="think-body"></div>
+        </details>
+        <div class="ans-body prose"><span style="color:#71717A;">Running Hybrid RRF retrieval & reasoning...</span></div>
+        <div class="audit-badge hidden"></div>
       `;
       chatBox.appendChild(botWrapper);
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -553,7 +628,7 @@
         });
 
         if (!res.ok) {
-          ansEl.innerHTML = `<span class="text-rose-600">Please upload or fetch at least one research paper first.</span>`;
+          ansEl.innerHTML = `<span style="color:#E11D48;">Please upload or fetch at least one research paper first.</span>`;
           return;
         }
 
@@ -579,12 +654,12 @@
               thinkEl.innerText = thinkingBuffer;
             } else if (evt.type === "answer") {
               answerMarkdown += evt.text;
-              ansEl.innerHTML = marked.parse(answerMarkdown);
+              ansEl.innerHTML = typeof marked !== 'undefined' ? marked.parse(answerMarkdown) : answerMarkdown;
               chatBox.scrollTop = chatBox.scrollHeight;
             } else if (evt.type === "audit") {
               auditEl.classList.remove('hidden');
-              const color = evt.score >= 85 ? 'text-emerald-700' : 'text-amber-700';
-              auditEl.innerHTML = `<span class="${color} font-semibold">✓ Citation Faithfulness: ${evt.score}% Verified</span><span class="text-zinc-400 truncate max-w-[140px]">${evt.verdict}</span>`;
+              const color = evt.score >= 85 ? '#047857' : '#B45309';
+              auditEl.innerHTML = `<span style="color:${color}; font-weight:600;">✓ Citation Faithfulness: ${evt.score}% Verified</span><span style="color:#71717A;">${evt.verdict}</span>`;
               chatBox.scrollTop = chatBox.scrollHeight;
             }
           }
