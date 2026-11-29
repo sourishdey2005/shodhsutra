@@ -8,19 +8,26 @@ from rag_engine import (
     fetch_paper_from_url,
     ingest_document,
     get_session_papers,
+    get_paper_with_keyed_bibtex,
     delete_paper,
     reset_session,
     generate_bibtex_export,
     retrieve_hybrid_rrf,
+    inspect_citation_evidence,
+    get_paper_excerpts_for_blueprint,
+    discover_semantic_scholar_papers,
 )
 from brain import (
     classify_query_intent,
     generate_literature_synthesis,
     generate_methodology_graph,
+    extract_benchmark_chart_data,
+    generate_related_work_latex,
+    generate_paper_to_code_blueprint,
     stream_research_answer,
 )
 
-app = FastAPI(title="ShodhSutra Research Workbench", version="2.0.0")
+app = FastAPI(title="ShodhSutra Research Workbench", version="3.0.0")
 
 
 class QueryPayload(BaseModel):
@@ -46,7 +53,7 @@ async def serve_workbench():
 async def health_check():
     return {
         "status": "online",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "api_configured": bool(os.environ.get("NVIDIA_API_KEY")),
     }
 
@@ -120,7 +127,42 @@ async def synthesize_all(x_session_id: str | None = Header(default=None)):
     papers = get_session_papers(sid)
     markdown_report = generate_literature_synthesis(papers)
     mermaid_graph = generate_methodology_graph(papers)
-    return {"synthesis": markdown_report, "mermaid": mermaid_graph}
+    chart_data = extract_benchmark_chart_data(papers)
+    return {"synthesis": markdown_report, "mermaid": mermaid_graph, "chart": chart_data}
+
+
+@app.post("/api/related-work")
+async def draft_related_work(x_session_id: str | None = Header(default=None)):
+    sid = _resolve_session(x_session_id)
+    keyed_papers = get_paper_with_keyed_bibtex(sid)
+    latex_section = generate_related_work_latex(keyed_papers)
+    return {"latex": latex_section}
+
+
+@app.post("/api/blueprint/{filename}")
+async def paper_to_code(filename: str, x_session_id: str | None = Header(default=None)):
+    sid = _resolve_session(x_session_id)
+    profile, excerpts = get_paper_excerpts_for_blueprint(sid, filename)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Paper not found in current session.")
+    blueprint_md = generate_paper_to_code_blueprint(profile, excerpts)
+    return {"blueprint": blueprint_md, "title": profile.get("title", filename)}
+
+
+@app.get("/api/inspect")
+async def inspect_citation(
+    filename: str,
+    page: int = 1,
+    x_session_id: str | None = Header(default=None),
+):
+    sid = _resolve_session(x_session_id)
+    return inspect_citation_evidence(sid, filename, page)
+
+
+@app.get("/api/discover")
+async def discover_papers(x_session_id: str | None = Header(default=None)):
+    sid = _resolve_session(x_session_id)
+    return await discover_semantic_scholar_papers(sid)
 
 
 @app.post("/api/clear")
