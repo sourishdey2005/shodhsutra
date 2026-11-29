@@ -107,7 +107,7 @@ Open `http://localhost:8000` in your browser.
 
 ---
 
-## Cloud Deployment (Render / Koyeb Free Tier)
+## Cloud Deployment
 
 ShodhSutra runs as a single unified Python web service on **512 MB RAM** instances:
 
