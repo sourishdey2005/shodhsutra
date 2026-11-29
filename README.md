@@ -167,6 +167,4 @@ Released under the **MIT License**.
 * GitHub: [@sourishdey2005](https://github.com/sourishdey2005)
 * Live Deployment: [shodhsutra.onrender.com](https://www.google.com/url?sa=E&source=gmail&q=https://shodhsutra.onrender.com)
 
-```
 
-```
