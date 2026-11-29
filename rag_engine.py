@@ -1,4 +1,5 @@
 import array
+import base64
 import io
 import math
 import re
@@ -10,7 +11,7 @@ import httpx
 from docx import Document
 from brain import extract_paper_profile, extract_visual_page, get_embedding
 
-DB_PATH = "/tmp/shodhsutra_v2.db"
+DB_PATH = "/tmp/shodhsutra_v3.db"
 
 
 def get_db() -> sqlite3.Connection:
@@ -33,6 +34,7 @@ def get_db() -> sqlite3.Connection:
             metrics TEXT,
             limitations TEXT,
             page_count INTEGER,
+            raw_pdf BLOB,
             UNIQUE(session_id, filename)
         );
         CREATE TABLE IF NOT EXISTS chunks (
@@ -106,8 +108,8 @@ def _normalize_url(raw_url: str) -> str:
 
 
 async def _safe_get(http: httpx.AsyncClient, target_url: str, headers: dict) -> httpx.Response:
-    """Follows redirects manually while guaranteeing every redirect URL has an https:// scheme."""
     current_url = _normalize_url(target_url)
+    resp = None
     for _ in range(6):
         resp = await http.get(current_url, headers=headers, follow_redirects=False)
         if resp.status_code in (301, 302, 303, 307, 308):
@@ -125,7 +127,6 @@ async def _safe_get(http: httpx.AsyncClient, target_url: str, headers: dict) -> 
 
 
 async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
-    """Fetches a PDF directly from a bare arXiv ID, arXiv abs/pdf link, or any direct PDF URL."""
     clean_url = _normalize_url(url)
     arxiv_match = re.search(
         r"arxiv\.org/(?:abs|pdf)/([0-9]+\.[0-9]+(?:v[0-9]+)?|[a-z\-]+/[0-9]+)",
@@ -140,7 +141,7 @@ async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
         filename += ".pdf"
 
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; ShodhSutra/2.0; +https://shodhsutra.onrender.com)"
+        "User-Agent": "Mozilla/5.0 (compatible; ShodhSutra/3.0; +https://shodhsutra.onrender.com)"
     }
 
     async with httpx.AsyncClient(timeout=30.0) as http:
@@ -154,7 +155,7 @@ async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
                     f"https://export.arxiv.org/api/query?id_list={arxiv_id}",
                     headers=headers,
                 )
-                if api_resp.status_code == 200:
+                if api_resp and api_resp.status_code == 200:
                     root = ET.fromstring(api_resp.text)
                     ns = {"atom": "http://www.w3.org/2005/Atom"}
                     entry = root.find("atom:entry", ns)
@@ -199,8 +200,10 @@ def ingest_document(
     pages: list[tuple[int, str]] = []
     full_text: list[str] = []
     lower_name = filename.lower()
+    raw_pdf_blob = None
 
     if lower_name.endswith(".pdf"):
+        raw_pdf_blob = file_bytes if len(file_bytes) <= 18_000_000 else None
         doc = fitz.open(stream=file_bytes, filetype="pdf")
         page_count = len(doc)
         vl_calls = 0
@@ -262,9 +265,9 @@ def ingest_document(
         """
         INSERT INTO papers (
             session_id, filename, title, authors, venue, year, doi,
-            problem, dataset, methodology, metrics, limitations, page_count
+            problem, dataset, methodology, metrics, limitations, page_count, raw_pdf
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             session_id,
@@ -280,6 +283,7 @@ def ingest_document(
             profile.get("metrics", ""),
             profile.get("limitations", ""),
             page_count,
+            raw_pdf_blob,
         ),
     )
     conn.commit()
@@ -288,8 +292,185 @@ def ingest_document(
 
 def get_session_papers(session_id: str) -> list[dict]:
     conn = get_db()
-    rows = conn.execute("SELECT * FROM papers WHERE session_id = ? ORDER BY id DESC", (session_id,)).fetchall()
+    rows = conn.execute(
+        """
+        SELECT id, session_id, filename, title, authors, venue, year, doi,
+               problem, dataset, methodology, metrics, limitations, page_count
+        FROM papers
+        WHERE session_id = ?
+        ORDER BY id DESC
+        """,
+        (session_id,),
+    ).fetchall()
     return [dict(r) for r in rows]
+
+
+def get_paper_with_keyed_bibtex(session_id: str) -> list[dict]:
+    """Attaches deterministic BibTeX cite_keys (matching generate_bibtex_export) to each paper."""
+    papers = get_session_papers(session_id)
+    keyed = []
+    for idx, p in enumerate(papers, start=1):
+        first_author = re.sub(r"[^a-zA-Z]", "", (p.get("authors") or "author").split(",")[0].split()[0]).lower() or "author"
+        year = re.sub(r"[^0-9]", "", str(p.get("year") or "2025")) or "2025"
+        item = dict(p)
+        item["cite_key"] = f"{first_author}{year}_p{idx}"
+        keyed.append(item)
+    return keyed
+
+
+def generate_bibtex_export(session_id: str) -> str:
+    keyed_papers = get_paper_with_keyed_bibtex(session_id)
+    if not keyed_papers:
+        return "% No papers indexed in current session."
+    entries = []
+    for p in keyed_papers:
+        doi_line = f"  doi       = {{{p['doi']}}},\n" if p.get("doi") else ""
+        entries.append(
+            f"@article{{{p['cite_key']},\n"
+            f"  title     = {{{p.get('title', p['filename'])}}},\n"
+            f"  author    = {{{p.get('authors', 'Unknown Author')}}},\n"
+            f"  journal   = {{{p.get('venue', 'Preprint')}}},\n"
+            f"  year      = {{{p.get('year', '2025')}}},\n"
+            f"{doi_line}"
+            f"  note      = {{Indexed via ShodhSutra}}\n"
+            f"}}"
+        )
+    return "\n\n".join(entries)
+
+
+def inspect_citation_evidence(session_id: str, filename: str, page_num: int) -> dict:
+    """Retrieves exact verbatim chunks and renders a PNG snapshot of the cited PDF page."""
+    conn = get_db()
+    # Fuzzy match filename in case citation omitted extension or had slight casing difference
+    paper_row = conn.execute(
+        "SELECT filename, title, raw_pdf FROM papers WHERE session_id = ? AND (filename = ? OR filename LIKE ?)",
+        (session_id, filename, f"%{filename}%"),
+    ).fetchone()
+
+    resolved_name = paper_row["filename"] if paper_row else filename
+    chunk_rows = conn.execute(
+        "SELECT content FROM chunks WHERE session_id = ? AND filename = ? AND page_num = ? ORDER BY id ASC",
+        (session_id, resolved_name, page_num),
+    ).fetchall()
+
+    excerpts = [r["content"] for r in chunk_rows]
+    page_image_b64 = None
+
+    if paper_row and paper_row["raw_pdf"] and page_num >= 1:
+        try:
+            doc = fitz.open(stream=paper_row["raw_pdf"], filetype="pdf")
+            if page_num <= len(doc):
+                pix = doc[page_num - 1].get_pixmap(dpi=130)
+                page_image_b64 = base64.b64encode(pix.tobytes("png")).decode("utf-8")
+        except Exception:
+            page_image_b64 = None
+
+    return {
+        "filename": resolved_name,
+        "title": paper_row["title"] if paper_row else resolved_name,
+        "page_num": page_num,
+        "excerpts": excerpts,
+        "page_image_b64": page_image_b64,
+    }
+
+
+def get_paper_excerpts_for_blueprint(session_id: str, filename: str) -> tuple[dict | None, str]:
+    conn = get_db()
+    paper = conn.execute(
+        """
+        SELECT filename, title, authors, venue, year, problem, dataset, methodology, metrics, limitations
+        FROM papers WHERE session_id = ? AND filename = ?
+        """,
+        (session_id, filename),
+    ).fetchone()
+    if not paper:
+        return None, ""
+    chunks = conn.execute(
+        "SELECT page_num, content FROM chunks WHERE session_id = ? AND filename = ? ORDER BY id ASC LIMIT 14",
+        (session_id, filename),
+    ).fetchall()
+    combined = "\n\n".join(f"[p. {c['page_num']}] {c['content']}" for c in chunks)
+    return dict(paper), combined
+
+
+async def discover_semantic_scholar_papers(session_id: str) -> dict:
+    """Queries Semantic Scholar Graph API to snowball foundational references & newer citing papers."""
+    papers = get_session_papers(session_id)
+    if not papers:
+        return {"foundational": [], "follow_up": []}
+
+    foundational = []
+    follow_up = []
+    seen_titles = {p["title"].lower().strip() for p in papers if p.get("title")}
+    headers = {"User-Agent": "ShodhSutra-ResearchWorkbench/3.0"}
+
+    async with httpx.AsyncClient(timeout=20.0) as http:
+        for p in papers[:2]:
+            query_str = p.get("doi") or p.get("title") or ""
+            if not query_str:
+                continue
+            try:
+                search_url = (
+                    f"https://api.semanticscholar.org/graph/v1/paper/search"
+                    f"?query={httpx.QueryParams({'q': query_str})['q']}&limit=1"
+                    f"&fields=title,references.title,references.year,references.authors,references.externalIds,references.openAccessPdf,"
+                    f"citations.title,citations.year,citations.authors,citations.externalIds,citations.openAccessPdf"
+                )
+                resp = await http.get(search_url, headers=headers)
+                if resp.status_code != 200:
+                    continue
+                items = resp.json().get("data", [])
+                if not items:
+                    continue
+                top_hit = items[0]
+
+                for ref in (top_hit.get("references") or [])[:15]:
+                    t = (ref.get("title") or "").strip()
+                    if not t or t.lower() in seen_titles:
+                        continue
+                    ext = ref.get("externalIds") or {}
+                    oa = (ref.get("openAccessPdf") or {}).get("url")
+                    arxiv_id = ext.get("ArXiv")
+                    ingest_url = f"https://arxiv.org/abs/{arxiv_id}" if arxiv_id else oa
+                    if not ingest_url:
+                        continue
+                    seen_titles.add(t.lower())
+                    authors = ", ".join(a.get("name", "") for a in (ref.get("authors") or [])[:3])
+                    foundational.append({
+                        "title": t,
+                        "year": ref.get("year") or "N/A",
+                        "authors": authors or "Authors listed on arXiv/OA",
+                        "url": ingest_url,
+                        "source": f"arXiv:{arxiv_id}" if arxiv_id else "Open-Access PDF",
+                    })
+                    if len(foundational) >= 5:
+                        break
+
+                for cit in (top_hit.get("citations") or [])[:15]:
+                    t = (cit.get("title") or "").strip()
+                    if not t or t.lower() in seen_titles:
+                        continue
+                    ext = cit.get("externalIds") or {}
+                    oa = (cit.get("openAccessPdf") or {}).get("url")
+                    arxiv_id = ext.get("ArXiv")
+                    ingest_url = f"https://arxiv.org/abs/{arxiv_id}" if arxiv_id else oa
+                    if not ingest_url:
+                        continue
+                    seen_titles.add(t.lower())
+                    authors = ", ".join(a.get("name", "") for a in (cit.get("authors") or [])[:3])
+                    follow_up.append({
+                        "title": t,
+                        "year": cit.get("year") or "N/A",
+                        "authors": authors or "Authors listed on arXiv/OA",
+                        "url": ingest_url,
+                        "source": f"arXiv:{arxiv_id}" if arxiv_id else "Open-Access PDF",
+                    })
+                    if len(follow_up) >= 5:
+                        break
+            except Exception:
+                continue
+
+    return {"foundational": foundational[:5], "follow_up": follow_up[:5]}
 
 
 def delete_paper(session_id: str, filename: str):
@@ -308,34 +489,7 @@ def reset_session(session_id: str):
     conn.commit()
 
 
-def generate_bibtex_export(session_id: str) -> str:
-    papers = get_session_papers(session_id)
-    if not papers:
-        return "% No papers indexed in current session."
-    entries = []
-    for idx, p in enumerate(papers, start=1):
-        first_author = re.sub(r"[^a-zA-Z]", "", (p.get("authors") or "author").split(",")[0].split()[0]).lower()
-        year = re.sub(r"[^0-9]", "", str(p.get("year") or "2025")) or "2025"
-        cite_key = f"{first_author}{year}_p{idx}"
-        doi_line = f"  doi       = {{{p['doi']}}},\n" if p.get("doi") else ""
-        entries.append(
-            f"@article{{{cite_key},\n"
-            f"  title     = {{{p.get('title', p['filename'])}}},\n"
-            f"  author    = {{{p.get('authors', 'Unknown Author')}}},\n"
-            f"  journal   = {{{p.get('venue', 'Preprint')}}},\n"
-            f"  year      = {{{year}}},\n"
-            f"{doi_line}"
-            f"  note      = {{Indexed via ShodhSutra}}\n"
-            f"}}"
-        )
-    return "\n\n".join(entries)
-
-
 def retrieve_hybrid_rrf(session_id: str, query: str, top_k: int = 8) -> str:
-    """
-    Hybrid Dense (NVIDIA NIM nv-embedqa-e5-v5) + Sparse (SQLite FTS5 BM25)
-    fused via Reciprocal Rank Fusion (RRF) with cross-paper diversity balancing.
-    """
     conn = get_db()
     all_session_chunks = conn.execute(
         "SELECT id, filename, page_num, content, embedding FROM chunks WHERE session_id = ?",
@@ -349,7 +503,6 @@ def retrieve_hybrid_rrf(session_id: str, query: str, top_k: int = 8) -> str:
     rrf_scores: dict[int, float] = {row["id"]: 0.0 for row in all_session_chunks}
     rrf_k = 60.0
 
-    # 1. Sparse BM25 Ranking via SQLite FTS5
     tokens = [t for t in re.findall(r"[a-zA-Z0-9]{3,}", query.lower())]
     if tokens:
         fts_expr = " OR ".join(dict.fromkeys(tokens[:14]))
@@ -368,7 +521,6 @@ def retrieve_hybrid_rrf(session_id: str, query: str, top_k: int = 8) -> str:
             if cid in rrf_scores:
                 rrf_scores[cid] += 1.0 / (rrf_k + rank_idx + 1)
 
-    # 2. Dense Semantic Ranking via NVIDIA NIM Embeddings
     q_vec = get_embedding(query, input_type="query")
     if q_vec:
         dense_scored = []
@@ -381,7 +533,6 @@ def retrieve_hybrid_rrf(session_id: str, query: str, top_k: int = 8) -> str:
         for rank_idx, (_, cid) in enumerate(dense_scored[:25]):
             rrf_scores[cid] += 1.0 / (rrf_k + rank_idx + 1)
 
-    # 3. Sort by fused RRF score + mild multi-paper diversity penalty
     sorted_ids = sorted(rrf_scores.keys(), key=lambda cid: rrf_scores[cid], reverse=True)
     paper_counts: Counter = Counter()
     final_reranked = []
