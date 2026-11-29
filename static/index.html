@@ -4,12 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShodhSutra — Multi-Document Research Workbench</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)"></script>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap)" rel="stylesheet">
   <script>
+    mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
     tailwind.config = {
       theme: {
         extend: {
@@ -73,21 +75,13 @@
       color: #1E1B4B;
       border: 1px solid #E4E4E7;
     }
-    .prose blockquote {
-      border-left: 3px solid #4F46E5;
-      padding-left: 0.85rem;
-      color: #52525B;
-      font-style: italic;
-      margin: 0.75rem 0;
-    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
-    ::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
 <body class="min-h-screen md:h-screen flex flex-col md:overflow-hidden antialiased selection:bg-indigo-100 selection:text-indigo-950">
 
-  <!-- Top Editorial Navigation Bar -->
+  <!-- Top Editorial Header -->
   <header class="bg-white border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
     <div class="flex items-center gap-3">
       <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-serif text-base font-semibold tracking-tight shadow-2xs">
@@ -96,16 +90,21 @@
       <div class="flex items-center gap-2.5">
         <h1 class="font-serif text-xl font-semibold tracking-tight text-zinc-900">ShodhSutra</h1>
         <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
-          Literature Synthesis Engine
+          Hybrid RAG • Isolated Session
         </span>
       </div>
     </div>
 
-    <div class="flex items-center gap-2.5">
-      <div id="healthStatus" class="hidden lg:flex items-center gap-1.5 text-xs text-zinc-500 mr-2">
+    <div class="flex items-center gap-2">
+      <div id="healthStatus" class="hidden xl:flex items-center gap-1.5 text-xs text-zinc-500 mr-2">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>Nemotron 4-Brain Pipeline Ready</span>
+        <span>Nemotron 4-Brain + RRF Ready</span>
       </div>
+
+      <button onclick="downloadBibtex()"
+        class="bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 transition cursor-pointer">
+        Export .bib
+      </button>
 
       <button onclick="generateSynthesis()" id="synthBtn"
         class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium px-4 py-2 rounded-lg shadow-2xs transition cursor-pointer">
@@ -114,53 +113,69 @@
 
       <button onclick="clearCorpus()"
         class="bg-white hover:bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 transition cursor-pointer">
-        Clear All
+        Clear Session
       </button>
     </div>
   </header>
 
-  <!-- Main 3-Column Research Workbench -->
+  <!-- Main 3-Column Research Studio -->
   <main class="flex-1 grid grid-cols-12 md:overflow-hidden">
 
-    <!-- Left Column: Document Ingestion & Structured Paper Cards -->
+    <!-- Left Column: File Dropzone, Direct arXiv/PDF URL Ingestion & Paper Cards -->
     <aside class="col-span-12 md:col-span-3 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#F6F5F2] p-4 flex flex-col gap-3.5 md:overflow-y-auto">
-      <div id="dropZone" class="editorial-card rounded-xl p-3.5 shadow-2xs transition">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold text-zinc-800">Research Corpus</span>
-          <span class="text-[11px] font-mono text-zinc-400">PDF • DOCX • TXT</span>
+      <div id="dropZone" class="editorial-card rounded-xl p-3.5 shadow-2xs transition space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-800">Ingest Research Corpus</span>
+          <span class="text-[11px] font-mono text-zinc-400">PDF • DOCX • arXiv</span>
         </div>
 
-        <label class="block border border-dashed border-zinc-300 hover:border-indigo-500 rounded-lg p-3.5 text-center cursor-pointer bg-zinc-50/70 transition">
+        <!-- Direct arXiv / PDF URL Bar -->
+        <div class="flex gap-1.5">
+          <input id="urlInput" type="url" placeholder="Paste arXiv or PDF URL..."
+            class="flex-1 bg-zinc-50 border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-indigo-600" />
+          <button onclick="importFromUrl()" id="urlBtn"
+            class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            Fetch
+          </button>
+        </div>
+
+        <div class="relative flex items-center py-0.5">
+          <div class="flex-grow border-t border-zinc-200"></div>
+          <span class="shrink mx-2 text-[10px] font-mono uppercase text-zinc-400">or upload files</span>
+          <div class="flex-grow border-t border-zinc-200"></div>
+        </div>
+
+        <label class="block border border-dashed border-zinc-300 hover:border-indigo-500 rounded-lg p-3 text-center cursor-pointer bg-zinc-50/70 transition">
           <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt" class="hidden" onchange="updateFileLabel()" />
-          <div id="fileLabel" class="text-xs text-zinc-700 font-medium">Select or drop research papers</div>
-          <div class="text-[11px] text-zinc-400 mt-0.5">Multi-file batch ingestion supported</div>
+          <div id="fileLabel" class="text-xs text-zinc-700 font-medium">Select or drop local files</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Multi-file batch supported</div>
         </label>
 
-        <label class="flex items-center gap-2 mt-2.5 text-xs text-zinc-600 cursor-pointer select-none">
+        <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
           <input id="visionToggle" type="checkbox" checked class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600" />
           <span>Extract figures & tables (VL-120B)</span>
         </label>
 
         <button onclick="uploadFiles()" id="uploadBtn"
-          class="mt-3 w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium py-2 rounded-lg transition shadow-2xs cursor-pointer">
-          Index & Profile Papers
+          class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium py-2 rounded-lg transition shadow-2xs cursor-pointer">
+          Index & Profile Files
         </button>
       </div>
 
       <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Indexed Papers</span>
+        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Session Corpus</span>
         <span id="paperCount" class="text-xs font-mono font-semibold text-zinc-700 bg-zinc-200/70 px-2 py-0.5 rounded-full">0</span>
       </div>
 
       <div id="paperList" class="flex flex-col gap-2.5 pb-4"></div>
     </aside>
 
-    <!-- Center Column: Cross-Paper Literature Review & Comparison Matrix -->
+    <!-- Center Column: Methodology Lineage Diagram + Literature Review Matrix -->
     <section class="col-span-12 md:col-span-5 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#FAF9F6] p-5 md:overflow-y-auto flex flex-col">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-zinc-200">
         <div>
-          <h2 class="font-serif text-lg font-semibold text-zinc-900">Literature Synthesis & Matrix</h2>
-          <p class="text-xs text-zinc-500">Cross-paper methodology comparison and research gap analysis</p>
+          <h2 class="font-serif text-lg font-semibold text-zinc-900">Literature Synthesis & Lineage</h2>
+          <p class="text-xs text-zinc-500">Methodology graph, comparative matrix, and gap analysis</p>
         </div>
         <div class="flex items-center gap-1.5">
           <button onclick="copySynthesisMarkdown()" id="copyMdBtn"
@@ -174,22 +189,28 @@
         </div>
       </div>
 
+      <!-- Mermaid Methodology Lineage Diagram Container -->
+      <div id="graphContainer" class="hidden editorial-card rounded-xl p-3.5 mb-4 overflow-x-auto">
+        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-2">Methodology Lineage Graph</div>
+        <div id="mermaidRender" class="flex justify-center"></div>
+      </div>
+
       <div id="synthesisOutput" class="prose text-sm flex-1">
         <div class="editorial-card rounded-xl p-6 text-center my-6">
           <p class="font-serif text-base text-zinc-800 mb-1">No synthesis generated yet</p>
           <p class="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">
-            Upload one or more historical/academic papers on the left, then click <strong>Synthesize Literature Matrix</strong> to generate a structured comparison table and research gap report.
+            Upload local papers or paste an <strong>arXiv URL</strong> on the left, then click <strong>Synthesize Literature Matrix</strong> to render the methodology lineage graph and comparative table.
           </p>
         </div>
       </div>
     </section>
 
-    <!-- Right Column: Citation-Grounded Research Q&A -->
-    <section class="col-span-12 md:col-span-4 bg-white flex flex-col h-[520px] md:h-auto md:overflow-hidden">
+    <!-- Right Column: Hybrid RRF Citation-Grounded Q&A + Faithfulness Auditor -->
+    <section class="col-span-12 md:col-span-4 bg-white flex flex-col h-[540px] md:h-auto md:overflow-hidden">
       <div class="px-4 py-3 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70 shrink-0">
         <div>
           <h2 class="text-xs font-semibold text-zinc-900">Citation-Grounded Research Q&A</h2>
-          <p class="text-[11px] text-zinc-500">Every claim verified against indexed pages</p>
+          <p class="text-[11px] text-zinc-500">Hybrid RRF retrieval + automated faithfulness audit</p>
         </div>
         <span id="routeBadge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
           IDLE
@@ -201,7 +222,7 @@
           <span class="font-semibold text-zinc-800 block mb-1.5">Suggested research prompts:</span>
           <div class="space-y-1">
             <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
-              Compare the datasets, architectures, and key metrics across all uploaded papers.
+              Compare the datasets, architectures, and key metrics across all papers.
             </button>
             <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
               What methodological limitations or failure modes do these papers report?
@@ -227,14 +248,28 @@
 
   <!-- Minimalist Editorial Footer -->
   <footer class="bg-white border-t border-zinc-200 px-6 py-2 flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
-    <span>ShodhSutra • Multi-Document Research Synthesis Workbench</span>
+    <span>ShodhSutra v2.0 • Hybrid RRF Multi-Document Research Workbench</span>
     <span class="font-medium text-zinc-800">Made by Sourish Dey</span>
   </footer>
 
   <script>
+    // Per-browser isolated workspace UUID
+    function getSessionId() {
+      let sid = localStorage.getItem('shodhsutra_session_id');
+      if (!sid) {
+        sid = (crypto.randomUUID ? crypto.randomUUID() : 'sess-' + Math.random().toString(36).slice(2));
+        localStorage.setItem('shodhsutra_session_id', sid);
+      }
+      return sid;
+    }
+
+    function sessionHeaders(extra = {}) {
+      return { 'X-Session-ID': getSessionId(), ...extra };
+    }
+
     let rawSynthesisMarkdown = "";
 
-    // Enable drag-and-drop upload
+    // Drag-and-drop support
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -260,7 +295,7 @@
       } else if (files.length > 1) {
         label.innerText = `${files.length} research files ready`;
       } else {
-        label.innerText = "Select or drop research papers";
+        label.innerText = "Select or drop local files";
       }
     }
 
@@ -270,25 +305,14 @@
       input.focus();
     }
 
-    async function checkHealth() {
-      try {
-        const res = await fetch('/api/health');
-        const data = await res.json();
-        const statusEl = document.getElementById('healthStatus');
-        if (!data.api_configured) {
-          statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-amber-700">Set NVIDIA_API_KEY in Env</span>`;
-        }
-      } catch (_) {}
-    }
-
     async function loadPapers() {
-      const res = await fetch('/api/papers');
+      const res = await fetch('/api/papers', { headers: sessionHeaders() });
       const data = await res.json();
       const list = document.getElementById('paperList');
       document.getElementById('paperCount').innerText = data.papers.length;
 
       if (!data.papers.length) {
-        list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6">No papers indexed yet.</div>`;
+        list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6">No papers in your session yet.</div>`;
         return;
       }
 
@@ -299,8 +323,9 @@
             <button onclick="removePaper('${encodeURIComponent(p.filename)}')" title="Remove paper"
               class="text-zinc-400 hover:text-rose-600 text-xs px-1 opacity-70 group-hover:opacity-100 transition cursor-pointer">✕</button>
           </div>
+          <div class="text-[11px] text-zinc-500 truncate mt-0.5" title="${p.authors || ''}">${p.authors || ''}</div>
           <div class="flex items-center gap-1.5 mt-1 mb-2 text-[11px] font-mono text-zinc-500">
-            <span class="truncate max-w-[130px]" title="${p.filename}">${p.filename}</span>
+            <span class="truncate max-w-[125px]" title="${p.filename}">${p.filename}</span>
             <span>•</span>
             <span>${p.page_count}p</span>
             <span>•</span>
@@ -315,12 +340,43 @@
       `).join('');
     }
 
+    async function importFromUrl() {
+      const urlInput = document.getElementById('urlInput');
+      const url = urlInput.value.trim();
+      if (!url) return alert("Paste an arXiv abstract/PDF link or direct PDF URL.");
+
+      const btn = document.getElementById('urlBtn');
+      btn.innerText = "Fetching...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/ingest-url', {
+          method: 'POST',
+          headers: sessionHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            url,
+            enable_vision: document.getElementById('visionToggle').checked
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          alert(err.detail || "Could not fetch paper from URL.");
+        } else {
+          urlInput.value = "";
+          loadPapers();
+        }
+      } finally {
+        btn.innerText = "Fetch";
+        btn.disabled = false;
+      }
+    }
+
     async function uploadFiles() {
       const input = document.getElementById('fileInput');
       if (!input.files.length) return alert("Please select at least one PDF, DOCX, or TXT file.");
 
       const btn = document.getElementById('uploadBtn');
-      btn.innerText = "Indexing & Profiling...";
+      btn.innerText = "Indexing & Embedding...";
       btn.disabled = true;
 
       const formData = new FormData();
@@ -330,13 +386,17 @@
       formData.append('enable_vision', document.getElementById('visionToggle').checked);
 
       try {
-        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: sessionHeaders(),
+          body: formData
+        });
         if (!res.ok) {
           const err = await res.json();
           alert(err.detail || "Upload failed.");
         }
       } finally {
-        btn.innerText = "Index & Profile Papers";
+        btn.innerText = "Index & Profile Files";
         btn.disabled = false;
         input.value = "";
         updateFileLabel();
@@ -345,27 +405,58 @@
     }
 
     async function removePaper(encodedName) {
-      await fetch(`/api/papers/${encodedName}`, { method: 'DELETE' });
+      await fetch(`/api/papers/${encodedName}`, {
+        method: 'DELETE',
+        headers: sessionHeaders()
+      });
       loadPapers();
+    }
+
+    async function downloadBibtex() {
+      const res = await fetch('/api/bibtex', { headers: sessionHeaders() });
+      const bibText = await res.text();
+      const blob = new Blob([bibText], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'shodhsutra_references.bib';
+      link.click();
     }
 
     async function generateSynthesis() {
       const btn = document.getElementById('synthBtn');
       const output = document.getElementById('synthesisOutput');
+      const graphBox = document.getElementById('graphContainer');
+      const mermaidEl = document.getElementById('mermaidRender');
+
       btn.innerText = "Synthesizing Corpus...";
       btn.disabled = true;
       output.innerHTML = `
         <div class="editorial-card rounded-xl p-6 text-center my-6">
           <div class="text-xs font-mono text-indigo-600 animate-pulse">
-            Nemotron-3-Ultra-550B is synthesizing cross-paper insights and comparison matrix...
+            Nemotron-3-Ultra-550B is building cross-paper synthesis & methodology graph...
           </div>
         </div>`;
 
       try {
-        const res = await fetch('/api/synthesize', { method: 'POST' });
+        const res = await fetch('/api/synthesize', {
+          method: 'POST',
+          headers: sessionHeaders()
+        });
         const data = await res.json();
         rawSynthesisMarkdown = data.synthesis;
         output.innerHTML = marked.parse(rawSynthesisMarkdown);
+
+        if (data.mermaid && data.mermaid.trim()) {
+          graphBox.classList.remove('hidden');
+          try {
+            const { svg } = await mermaid.render('mermaid-svg-' + Date.now(), data.mermaid);
+            mermaidEl.innerHTML = svg;
+          } catch (_) {
+            graphBox.classList.add('hidden');
+          }
+        } else {
+          graphBox.classList.add('hidden');
+        }
       } finally {
         btn.innerText = "Synthesize Literature Matrix";
         btn.disabled = false;
@@ -382,7 +473,6 @@
 
     function copySynthesisLatex() {
       if (!rawSynthesisMarkdown) return;
-      // Convert Markdown table lines into a clean LaTeX tabular snippet
       const lines = rawSynthesisMarkdown.split('\n').filter(l => l.trim().startsWith('|'));
       const dataRows = lines.filter(l => !l.includes('---'));
       if (!dataRows.length) {
@@ -404,11 +494,15 @@
     }
 
     async function clearCorpus() {
-      await fetch('/api/clear', { method: 'POST' });
+      await fetch('/api/clear', {
+        method: 'POST',
+        headers: sessionHeaders()
+      });
       rawSynthesisMarkdown = "";
+      document.getElementById('graphContainer').classList.add('hidden');
       document.getElementById('synthesisOutput').innerHTML = `
         <div class="editorial-card rounded-xl p-6 text-center my-6">
-          <p class="text-xs text-zinc-500">Corpus cleared. Upload new papers to begin.</p>
+          <p class="text-xs text-zinc-500">Session corpus cleared. Upload files or paste an arXiv URL to begin.</p>
         </div>`;
       loadPapers();
     }
@@ -432,13 +526,16 @@
       const botWrapper = document.createElement('div');
       botWrapper.className = "self-start bg-zinc-50 border border-zinc-200 rounded-xl p-3.5 max-w-[95%] text-xs space-y-2";
       botWrapper.innerHTML = `
-        <details class="hidden text-[11px] text-zinc-500 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
-          <summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-zinc-500 select-none">
-            Model Reasoning Trace
-          </summary>
-          <div class="think-body mt-1.5 font-mono whitespace-pre-wrap text-[11px] text-zinc-500 max-h-32 overflow-y-auto"></div>
-        </details>
-        <div class="ans-body prose text-xs"><span class="text-zinc-400 animate-pulse">Searching corpus & reasoning...</span></div>
+        <div class="flex items-center justify-between gap-2">
+          <details class="hidden flex-1 text-[11px] text-zinc-500 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
+            <summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-zinc-500 select-none">
+              Model Reasoning Trace
+            </summary>
+            <div class="think-body mt-1.5 font-mono whitespace-pre-wrap text-[11px] text-zinc-500 max-h-32 overflow-y-auto"></div>
+          </details>
+        </div>
+        <div class="ans-body prose text-xs"><span class="text-zinc-400 animate-pulse">Running Hybrid RRF retrieval & reasoning...</span></div>
+        <div class="audit-badge hidden pt-1.5 border-t border-zinc-200/80 flex items-center justify-between text-[10px] font-mono"></div>
       `;
       chatBox.appendChild(botWrapper);
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -446,16 +543,17 @@
       const detailsEl = botWrapper.querySelector('details');
       const thinkEl = botWrapper.querySelector('.think-body');
       const ansEl = botWrapper.querySelector('.ans-body');
+      const auditEl = botWrapper.querySelector('.audit-badge');
 
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: sessionHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ query })
         });
 
         if (!res.ok) {
-          ansEl.innerHTML = `<span class="text-rose-600">Please upload at least one research document before asking questions.</span>`;
+          ansEl.innerHTML = `<span class="text-rose-600">Please upload or fetch at least one research paper first.</span>`;
           return;
         }
 
@@ -483,6 +581,11 @@
               answerMarkdown += evt.text;
               ansEl.innerHTML = marked.parse(answerMarkdown);
               chatBox.scrollTop = chatBox.scrollHeight;
+            } else if (evt.type === "audit") {
+              auditEl.classList.remove('hidden');
+              const color = evt.score >= 85 ? 'text-emerald-700' : 'text-amber-700';
+              auditEl.innerHTML = `<span class="${color} font-semibold">✓ Citation Faithfulness: ${evt.score}% Verified</span><span class="text-zinc-400 truncate max-w-[140px]">${evt.verdict}</span>`;
+              chatBox.scrollTop = chatBox.scrollHeight;
             }
           }
         }
@@ -491,7 +594,6 @@
       }
     }
 
-    checkHealth();
     loadPapers();
   </script>
 </body>
