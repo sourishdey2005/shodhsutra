@@ -1,4 +1,4 @@
-# ShodhSutra (शोधसूत्र) v3.0 — Multi-Modal Agentic RAG & Literature Synthesis Workbench
+# ShodhSutra (शोधसूत्र) — Multi-Modal Agentic RAG & Literature Synthesis Workbench
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-shodhsutra.onrender.com-18181B?style=flat-square)](https://shodhsutra.onrender.com)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
