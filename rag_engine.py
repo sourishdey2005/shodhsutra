@@ -93,10 +93,45 @@ def _split_chunks(text: str, size: int = 1200, overlap: int = 200) -> list[str]:
     return chunks
 
 
+def _normalize_url(raw_url: str) -> str:
+    u = raw_url.strip()
+    if u.startswith("//"):
+        return f"https:{u}"
+    bare_arxiv = re.match(r"^(?:arxiv:)?([0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?)$", u, re.I)
+    if bare_arxiv:
+        return f"https://arxiv.org/abs/{bare_arxiv.group(1)}"
+    if not u.lower().startswith(("http://", "https://")):
+        return f"https://{u}"
+    return u
+
+
+async def _safe_get(http: httpx.AsyncClient, target_url: str, headers: dict) -> httpx.Response:
+    """Follows redirects manually while guaranteeing every redirect URL has an https:// scheme."""
+    current_url = _normalize_url(target_url)
+    for _ in range(6):
+        resp = await http.get(current_url, headers=headers, follow_redirects=False)
+        if resp.status_code in (301, 302, 303, 307, 308):
+            loc = resp.headers.get("location", "").strip()
+            if not loc:
+                break
+            if loc.startswith("/"):
+                parsed = httpx.URL(current_url)
+                current_url = f"{parsed.scheme}://{parsed.host}{loc}"
+            else:
+                current_url = _normalize_url(loc)
+            continue
+        return resp
+    return resp
+
+
 async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
-    """Fetches a PDF directly from an arXiv abs/pdf link (with Atom API metadata) or any direct PDF URL."""
-    clean_url = url.strip()
-    arxiv_match = re.search(r"arxiv\.org/(?:abs|pdf)/([0-9]+\.[0-9]+(?:v[0-9]+)?|[a-z\-]+/[0-9]+)", clean_url, re.I)
+    """Fetches a PDF directly from a bare arXiv ID, arXiv abs/pdf link, or any direct PDF URL."""
+    clean_url = _normalize_url(url)
+    arxiv_match = re.search(
+        r"arxiv\.org/(?:abs|pdf)/([0-9]+\.[0-9]+(?:v[0-9]+)?|[a-z\-]+/[0-9]+)",
+        clean_url,
+        re.I,
+    )
 
     arxiv_meta = None
     pdf_url = clean_url
@@ -104,16 +139,24 @@ async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
     if not filename.lower().endswith(".pdf"):
         filename += ".pdf"
 
-    async with httpx.AsyncClient(follow_redirects=True, timeout=30.0) as http:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; ShodhSutra/2.0; +https://shodhsutra.onrender.com)"
+    }
+
+    async with httpx.AsyncClient(timeout=30.0) as http:
         if arxiv_match:
-            arxiv_id = arxiv_match.group(1)
-            pdf_url = f"[https://arxiv.org/pdf/](https://arxiv.org/pdf/){arxiv_id}.pdf"
+            arxiv_id = arxiv_match.group(1).removesuffix(".pdf")
+            pdf_url = f"https://arxiv.org/pdf/{arxiv_id}.pdf"
             filename = f"arXiv_{arxiv_id}.pdf"
             try:
-                api_resp = await http.get(f"[http://export.arxiv.org/api/query?id_list=](http://export.arxiv.org/api/query?id_list=){arxiv_id}")
+                api_resp = await _safe_get(
+                    http,
+                    f"https://export.arxiv.org/api/query?id_list={arxiv_id}",
+                    headers=headers,
+                )
                 if api_resp.status_code == 200:
                     root = ET.fromstring(api_resp.text)
-                    ns = {"atom": "[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)"}
+                    ns = {"atom": "http://www.w3.org/2005/Atom"}
                     entry = root.find("atom:entry", ns)
                     if entry is not None:
                         title_el = entry.find("atom:title", ns)
@@ -125,14 +168,18 @@ async def fetch_paper_from_url(url: str) -> tuple[str, bytes, dict | None]:
                         ]
                         arxiv_meta = {
                             "arxiv_id": arxiv_id,
-                            "title": re.sub(r"\s+", " ", title_el.text).strip() if title_el is not None and title_el.text else filename,
+                            "title": (
+                                re.sub(r"\s+", " ", title_el.text).strip()
+                                if title_el is not None and title_el.text
+                                else filename
+                            ),
                             "authors": " and ".join(authors) if authors else "Unknown Author",
                             "year": pub_el.text[:4] if pub_el is not None and pub_el.text else "N/A",
                         }
             except Exception:
                 pass
 
-        pdf_resp = await http.get(pdf_url, headers={"User-Agent": "ShodhSutra-ResearchWorkbench/2.0"})
+        pdf_resp = await _safe_get(http, pdf_url, headers=headers)
         pdf_resp.raise_for_status()
         return filename, pdf_resp.content, arxiv_meta
 
@@ -193,7 +240,6 @@ def ingest_document(
         pages.append((1, text))
         full_text.append(text)
 
-    # Insert chunks + cloud dense embeddings (capped at first 24 chunks per paper for instant ingestion)
     chunk_counter = 0
     for pno, page_text in pages:
         for chunk in _split_chunks(page_text):
