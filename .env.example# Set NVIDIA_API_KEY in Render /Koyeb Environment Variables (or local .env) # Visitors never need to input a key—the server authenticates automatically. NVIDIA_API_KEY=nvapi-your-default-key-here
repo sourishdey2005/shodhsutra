@@ -1,3 +1,0 @@
-# Set NVIDIA_API_KEY in Render / Koyeb Environment Variables (or local .env)
-# Visitors never need to input a key—the server authenticates automatically.
-NVIDIA_API_KEY=nvapi-your-default-key-here
