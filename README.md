@@ -13,6 +13,9 @@ Designed specifically to eliminate heavy PyTorch runtimes and external vector da
 
 ---
 
+<img width="1903" height="855" alt="image" src="https://github.com/user-attachments/assets/d5e1513b-ae4a-45c3-818c-692ad53dce79" />
+
+
 ## Core Capabilities
 
 ### 1. Multi-Modal & Multi-Source Corpus Ingestion
