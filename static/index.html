@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShodhSutra — Multi-Document Research Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #FAF9F6; color: #18181B; }
+    .editorial-card { background: #FFFFFF; border: 1px solid #E4E4E7; }
+    .prose h1, .prose h2, .prose h3 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 600;
+      color: #09090B;
+      margin-top: 1.25rem;
+      margin-bottom: 0.45rem;
+    }
+    .prose h2 { font-size: 1.25rem; }
+    .prose h3 { font-size: 1.08rem; }
+    .prose p { margin-bottom: 0.7rem; line-height: 1.65; color: #27272A; }
+    .prose ul, .prose ol { padding-left: 1.25rem; margin-bottom: 0.75rem; list-style-type: disc; }
+    .prose ol { list-style-type: decimal; }
+    .prose li { margin-bottom: 0.35rem; color: #27272A; }
+    .prose strong { color: #09090B; font-weight: 600; }
+    .prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.79rem;
+      background: #FFFFFF;
+      display: block;
+      overflow-x: auto;
+    }
+    .prose th {
+      background: #F4F4F5;
+      color: #18181B;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid #D4D4D8;
+      white-space: nowrap;
+    }
+    .prose td {
+      padding: 0.55rem 0.65rem;
+      border: 1px solid #E4E4E7;
+      vertical-align: top;
+      color: #3F3F46;
+      min-width: 110px;
+    }
+    .prose code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      background: #F4F4F5;
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      color: #1E1B4B;
+      border: 1px solid #E4E4E7;
+    }
+    .prose blockquote {
+      border-left: 3px solid #4F46E5;
+      padding-left: 0.85rem;
+      color: #52525B;
+      font-style: italic;
+      margin: 0.75rem 0;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="min-h-screen md:h-screen flex flex-col md:overflow-hidden antialiased selection:bg-indigo-100 selection:text-indigo-950">
+
+  <!-- Top Editorial Navigation Bar -->
+  <header class="bg-white border-b border-zinc-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-serif text-base font-semibold tracking-tight shadow-2xs">
+        श
+      </div>
+      <div class="flex items-center gap-2.5">
+        <h1 class="font-serif text-xl font-semibold tracking-tight text-zinc-900">ShodhSutra</h1>
+        <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+          Literature Synthesis Engine
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <div id="healthStatus" class="hidden lg:flex items-center gap-1.5 text-xs text-zinc-500 mr-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>Nemotron 4-Brain Pipeline Ready</span>
+      </div>
+
+      <button onclick="generateSynthesis()" id="synthBtn"
+        class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium px-4 py-2 rounded-lg shadow-2xs transition cursor-pointer">
+        Synthesize Literature Matrix
+      </button>
+
+      <button onclick="clearCorpus()"
+        class="bg-white hover:bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-200 transition cursor-pointer">
+        Clear All
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Research Workbench -->
+  <main class="flex-1 grid grid-cols-12 md:overflow-hidden">
+
+    <!-- Left Column: Document Ingestion & Structured Paper Cards -->
+    <aside class="col-span-12 md:col-span-3 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#F6F5F2] p-4 flex flex-col gap-3.5 md:overflow-y-auto">
+      <div id="dropZone" class="editorial-card rounded-xl p-3.5 shadow-2xs transition">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-zinc-800">Research Corpus</span>
+          <span class="text-[11px] font-mono text-zinc-400">PDF • DOCX • TXT</span>
+        </div>
+
+        <label class="block border border-dashed border-zinc-300 hover:border-indigo-500 rounded-lg p-3.5 text-center cursor-pointer bg-zinc-50/70 transition">
+          <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt" class="hidden" onchange="updateFileLabel()" />
+          <div id="fileLabel" class="text-xs text-zinc-700 font-medium">Select or drop research papers</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Multi-file batch ingestion supported</div>
+        </label>
+
+        <label class="flex items-center gap-2 mt-2.5 text-xs text-zinc-600 cursor-pointer select-none">
+          <input id="visionToggle" type="checkbox" checked class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600" />
+          <span>Extract figures & tables (VL-120B)</span>
+        </label>
+
+        <button onclick="uploadFiles()" id="uploadBtn"
+          class="mt-3 w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium py-2 rounded-lg transition shadow-2xs cursor-pointer">
+          Index & Profile Papers
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Indexed Papers</span>
+        <span id="paperCount" class="text-xs font-mono font-semibold text-zinc-700 bg-zinc-200/70 px-2 py-0.5 rounded-full">0</span>
+      </div>
+
+      <div id="paperList" class="flex flex-col gap-2.5 pb-4"></div>
+    </aside>
+
+    <!-- Center Column: Cross-Paper Literature Review & Comparison Matrix -->
+    <section class="col-span-12 md:col-span-5 border-b md:border-b-0 md:border-r border-zinc-200 bg-[#FAF9F6] p-5 md:overflow-y-auto flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-zinc-200">
+        <div>
+          <h2 class="font-serif text-lg font-semibold text-zinc-900">Literature Synthesis & Matrix</h2>
+          <p class="text-xs text-zinc-500">Cross-paper methodology comparison and research gap analysis</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="copySynthesisMarkdown()" id="copyMdBtn"
+            class="text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2.5 py-1.5 rounded-md transition cursor-pointer">
+            Copy Markdown
+          </button>
+          <button onclick="copySynthesisLatex()" id="copyTexBtn"
+            class="text-xs font-medium text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200 px-2.5 py-1.5 rounded-md transition cursor-pointer">
+            Copy LaTeX
+          </button>
+        </div>
+      </div>
+
+      <div id="synthesisOutput" class="prose text-sm flex-1">
+        <div class="editorial-card rounded-xl p-6 text-center my-6">
+          <p class="font-serif text-base text-zinc-800 mb-1">No synthesis generated yet</p>
+          <p class="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">
+            Upload one or more historical/academic papers on the left, then click <strong>Synthesize Literature Matrix</strong> to generate a structured comparison table and research gap report.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Citation-Grounded Research Q&A -->
+    <section class="col-span-12 md:col-span-4 bg-white flex flex-col h-[520px] md:h-auto md:overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70 shrink-0">
+        <div>
+          <h2 class="text-xs font-semibold text-zinc-900">Citation-Grounded Research Q&A</h2>
+          <p class="text-[11px] text-zinc-500">Every claim verified against indexed pages</p>
+        </div>
+        <span id="routeBadge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200">
+          IDLE
+        </span>
+      </div>
+
+      <div id="chatBox" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3.5 text-sm">
+        <div class="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3.5 text-xs text-zinc-600 leading-relaxed">
+          <span class="font-semibold text-zinc-800 block mb-1.5">Suggested research prompts:</span>
+          <div class="space-y-1">
+            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
+              Compare the datasets, architectures, and key metrics across all uploaded papers.
+            </button>
+            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
+              What methodological limitations or failure modes do these papers report?
+            </button>
+            <button type="button" onclick="usePrompt(this.innerText)" class="block text-left text-indigo-700 hover:underline cursor-pointer">
+              Summarize the entire corpus with exact page citations for each claim.
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit="sendQuery(event)" class="p-3 border-t border-zinc-200 bg-zinc-50/70 flex gap-2 shrink-0">
+        <input id="queryInput" type="text" placeholder="Ask a question across your papers..." required
+          class="flex-1 bg-white border border-zinc-300 rounded-lg px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-indigo-600" />
+        <button type="submit" id="sendBtn"
+          class="bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-medium transition cursor-pointer">
+          Ask
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Minimalist Editorial Footer -->
+  <footer class="bg-white border-t border-zinc-200 px-6 py-2 flex items-center justify-between text-[11px] text-zinc-500 shrink-0">
+    <span>ShodhSutra • Multi-Document Research Synthesis Workbench</span>
+    <span class="font-medium text-zinc-800">Made by Sourish Dey</span>
+  </footer>
+
+  <script>
+    let rawSynthesisMarkdown = "";
+
+    // Enable drag-and-drop upload
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/30');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/30');
+      if (e.dataTransfer.files.length) {
+        document.getElementById('fileInput').files = e.dataTransfer.files;
+        updateFileLabel();
+      }
+    });
+
+    function updateFileLabel() {
+      const files = document.getElementById('fileInput').files;
+      const label = document.getElementById('fileLabel');
+      if (files.length === 1) {
+        label.innerText = files[0].name;
+      } else if (files.length > 1) {
+        label.innerText = `${files.length} research files ready`;
+      } else {
+        label.innerText = "Select or drop research papers";
+      }
+    }
+
+    function usePrompt(text) {
+      const input = document.getElementById('queryInput');
+      input.value = text.trim();
+      input.focus();
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const statusEl = document.getElementById('healthStatus');
+        if (!data.api_configured) {
+          statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-amber-700">Set NVIDIA_API_KEY in Env</span>`;
+        }
+      } catch (_) {}
+    }
+
+    async function loadPapers() {
+      const res = await fetch('/api/papers');
+      const data = await res.json();
+      const list = document.getElementById('paperList');
+      document.getElementById('paperCount').innerText = data.papers.length;
+
+      if (!data.papers.length) {
+        list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6">No papers indexed yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = data.papers.map(p => `
+        <div class="editorial-card rounded-xl p-3 text-xs shadow-2xs group">
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-semibold text-zinc-900 leading-snug line-clamp-2" title="${p.title}">${p.title}</div>
+            <button onclick="removePaper('${encodeURIComponent(p.filename)}')" title="Remove paper"
+              class="text-zinc-400 hover:text-rose-600 text-xs px-1 opacity-70 group-hover:opacity-100 transition cursor-pointer">✕</button>
+          </div>
+          <div class="flex items-center gap-1.5 mt-1 mb-2 text-[11px] font-mono text-zinc-500">
+            <span class="truncate max-w-[130px]" title="${p.filename}">${p.filename}</span>
+            <span>•</span>
+            <span>${p.page_count}p</span>
+            <span>•</span>
+            <span>${p.year}</span>
+          </div>
+          <div class="space-y-1 text-[11px] text-zinc-600 border-t border-zinc-100 pt-2">
+            <div><span class="font-medium text-zinc-800">Problem:</span> ${p.problem}</div>
+            <div><span class="font-medium text-zinc-800">Method:</span> ${p.methodology}</div>
+            <div><span class="font-medium text-zinc-800">Metrics:</span> ${p.metrics}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function uploadFiles() {
+      const input = document.getElementById('fileInput');
+      if (!input.files.length) return alert("Please select at least one PDF, DOCX, or TXT file.");
+
+      const btn = document.getElementById('uploadBtn');
+      btn.innerText = "Indexing & Profiling...";
+      btn.disabled = true;
+
+      const formData = new FormData();
+      for (const file of input.files) {
+        formData.append('files', file);
+      }
+      formData.append('enable_vision', document.getElementById('visionToggle').checked);
+
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (!res.ok) {
+          const err = await res.json();
+          alert(err.detail || "Upload failed.");
+        }
+      } finally {
+        btn.innerText = "Index & Profile Papers";
+        btn.disabled = false;
+        input.value = "";
+        updateFileLabel();
+        loadPapers();
+      }
+    }
+
+    async function removePaper(encodedName) {
+      await fetch(`/api/papers/${encodedName}`, { method: 'DELETE' });
+      loadPapers();
+    }
+
+    async function generateSynthesis() {
+      const btn = document.getElementById('synthBtn');
+      const output = document.getElementById('synthesisOutput');
+      btn.innerText = "Synthesizing Corpus...";
+      btn.disabled = true;
+      output.innerHTML = `
+        <div class="editorial-card rounded-xl p-6 text-center my-6">
+          <div class="text-xs font-mono text-indigo-600 animate-pulse">
+            Nemotron-3-Ultra-550B is synthesizing cross-paper insights and comparison matrix...
+          </div>
+        </div>`;
+
+      try {
+        const res = await fetch('/api/synthesize', { method: 'POST' });
+        const data = await res.json();
+        rawSynthesisMarkdown = data.synthesis;
+        output.innerHTML = marked.parse(rawSynthesisMarkdown);
+      } finally {
+        btn.innerText = "Synthesize Literature Matrix";
+        btn.disabled = false;
+      }
+    }
+
+    function copySynthesisMarkdown() {
+      if (!rawSynthesisMarkdown) return;
+      navigator.clipboard.writeText(rawSynthesisMarkdown);
+      const btn = document.getElementById('copyMdBtn');
+      btn.innerText = "Copied";
+      setTimeout(() => { btn.innerText = "Copy Markdown"; }, 1500);
+    }
+
+    function copySynthesisLatex() {
+      if (!rawSynthesisMarkdown) return;
+      // Convert Markdown table lines into a clean LaTeX tabular snippet
+      const lines = rawSynthesisMarkdown.split('\n').filter(l => l.trim().startsWith('|'));
+      const dataRows = lines.filter(l => !l.includes('---'));
+      if (!dataRows.length) {
+        navigator.clipboard.writeText(rawSynthesisMarkdown);
+      } else {
+        const parsedRows = dataRows.map(r =>
+          r.split('|').slice(1, -1).map(c => c.trim().replace(/&/g, '\\&').replace(/%/g, '\\%'))
+        );
+        const cols = 'l'.repeat(parsedRows[0].length);
+        const latexBody = parsedRows.map((row, idx) =>
+          row.join(' & ') + ' \\\\' + (idx === 0 ? ' \\hline' : '')
+        ).join('\n');
+        const latexTable = `\\begin{table}[htbp]\n\\centering\n\\caption{Comparative Literature Synthesis}\n\\begin{tabular}{${cols}}\n\\hline\n${latexBody}\n\\hline\n\\end{tabular}\n\\end{table}`;
+        navigator.clipboard.writeText(latexTable);
+      }
+      const btn = document.getElementById('copyTexBtn');
+      btn.innerText = "LaTeX Copied";
+      setTimeout(() => { btn.innerText = "Copy LaTeX"; }, 1500);
+    }
+
+    async function clearCorpus() {
+      await fetch('/api/clear', { method: 'POST' });
+      rawSynthesisMarkdown = "";
+      document.getElementById('synthesisOutput').innerHTML = `
+        <div class="editorial-card rounded-xl p-6 text-center my-6">
+          <p class="text-xs text-zinc-500">Corpus cleared. Upload new papers to begin.</p>
+        </div>`;
+      loadPapers();
+    }
+
+    async function sendQuery(e) {
+      e.preventDefault();
+      const input = document.getElementById('queryInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = "";
+      sendBtn.disabled = true;
+
+      const chatBox = document.getElementById('chatBox');
+
+      const userDiv = document.createElement('div');
+      userDiv.className = "self-end bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 max-w-[85%] text-xs leading-relaxed shadow-2xs";
+      userDiv.innerText = query;
+      chatBox.appendChild(userDiv);
+
+      const botWrapper = document.createElement('div');
+      botWrapper.className = "self-start bg-zinc-50 border border-zinc-200 rounded-xl p-3.5 max-w-[95%] text-xs space-y-2";
+      botWrapper.innerHTML = `
+        <details class="hidden text-[11px] text-zinc-500 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
+          <summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-zinc-500 select-none">
+            Model Reasoning Trace
+          </summary>
+          <div class="think-body mt-1.5 font-mono whitespace-pre-wrap text-[11px] text-zinc-500 max-h-32 overflow-y-auto"></div>
+        </details>
+        <div class="ans-body prose text-xs"><span class="text-zinc-400 animate-pulse">Searching corpus & reasoning...</span></div>
+      `;
+      chatBox.appendChild(botWrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      const detailsEl = botWrapper.querySelector('details');
+      const thinkEl = botWrapper.querySelector('.think-body');
+      const ansEl = botWrapper.querySelector('.ans-body');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+
+        if (!res.ok) {
+          ansEl.innerHTML = `<span class="text-rose-600">Please upload at least one research document before asking questions.</span>`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let answerMarkdown = "";
+        let thinkingBuffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const lines = decoder.decode(value).split("\n");
+          for (const line of lines) {
+            if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+            const evt = JSON.parse(line.slice(6));
+
+            if (evt.type === "meta") {
+              document.getElementById('routeBadge').innerText = evt.route;
+            } else if (evt.type === "thinking") {
+              detailsEl.classList.remove('hidden');
+              thinkingBuffer += evt.text;
+              thinkEl.innerText = thinkingBuffer;
+            } else if (evt.type === "answer") {
+              answerMarkdown += evt.text;
+              ansEl.innerHTML = marked.parse(answerMarkdown);
+              chatBox.scrollTop = chatBox.scrollHeight;
+            }
+          }
+        }
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    checkHealth();
+    loadPapers();
+  </script>
+</body>
+</html>
