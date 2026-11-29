@@ -6,6 +6,7 @@
   <title>ShodhSutra — Multi-Document Research Workbench</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
@@ -50,43 +51,44 @@
     header {
       background: var(--bg-white);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 10px 20px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
-      gap: 12px;
+      gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .logo-box {
-      width: 32px; height: 32px; border-radius: 8px;
+      width: 30px; height: 30px; border-radius: 8px;
       background: var(--dark-btn); color: #fff;
       display: flex; align-items: center; justify-content: center;
       font-family: var(--font-serif); font-size: 16px; font-weight: 600;
     }
-    .brand h1 { font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand h1 { font-family: var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
     .badge-pill {
-      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
-      letter-spacing: 0.04em; padding: 3px 10px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px;
       background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border);
     }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; display: inline-block; }
-    .status-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); margin-right: 8px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
     /* Buttons & Inputs */
     button {
       font-family: var(--font-sans); font-size: 12px; font-weight: 500;
-      border-radius: 8px; padding: 8px 14px; cursor: pointer; transition: 0.15s ease;
+      border-radius: 8px; padding: 7px 12px; cursor: pointer; transition: 0.15s ease;
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-dark { background: var(--dark-btn); color: #fff; border: 1px solid var(--dark-btn); }
     .btn-dark:hover:not(:disabled) { background: var(--dark-btn-hover); }
     .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); width: 100%; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-indigo-outline { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+    .btn-indigo-outline:hover:not(:disabled) { background: #E0E7FF; }
     .btn-outline { background: var(--bg-white); color: var(--text-secondary); border: 1px solid var(--border); }
     .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
-    .btn-sm { padding: 5px 10px; border-radius: 6px; }
+    .btn-sm { padding: 5px 9px; border-radius: 6px; font-size: 11px; }
 
     input[type="url"], input[type="text"] {
       width: 100%; font-family: var(--font-sans); font-size: 12px;
@@ -102,38 +104,39 @@
       display: grid;
       grid-template-columns: 26% 41% 33%;
       overflow: hidden;
+      position: relative;
     }
 
     /* Left Column */
-    aside {
+    aside.left-col {
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
-      padding: 16px;
-      display: flex; flex-direction: column; gap: 14px;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
       overflow-y: auto;
     }
     .card {
       background: var(--bg-white);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .card-title { font-size: 12px; font-weight: 600; }
-    .mono-muted { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
-    .url-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .mono-muted { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+    .url-row { display: flex; gap: 6px; margin-bottom: 8px; }
     .divider {
       display: flex; align-items: center; text-align: center;
       font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
-      text-transform: uppercase; margin: 8px 0;
+      text-transform: uppercase; margin: 6px 0;
     }
     .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid var(--border); }
     .divider span { padding: 0 8px; }
 
     .file-drop {
       display: block; border: 1px dashed var(--border-strong); border-radius: 8px;
-      padding: 12px; text-align: center; cursor: pointer; background: #FAFAFA;
-      margin-bottom: 10px; transition: 0.15s ease;
+      padding: 10px; text-align: center; cursor: pointer; background: #FAFAFA;
+      margin-bottom: 8px; transition: 0.15s ease;
     }
     .file-drop:hover { border-color: var(--accent); background: #EEF2FF; }
     .checkbox-row {
@@ -149,33 +152,46 @@
     }
     .paper-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; }
     .paper-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; }
-    .paper-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .paper-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
     .paper-title { font-weight: 600; line-height: 1.35; }
     .remove-btn { background: none; border: none; padding: 0 4px; color: var(--text-muted); font-size: 12px; }
     .remove-btn:hover { color: #E11D48; }
-    .paper-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin: 4px 0 8px; }
+    .paper-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin: 4px 0 8px; }
     .paper-fields { border-top: 1px solid var(--bg-subtle); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-secondary); }
     .paper-fields strong { color: var(--text-primary); }
+    .paper-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bg-subtle); display: flex; gap: 6px; }
 
     /* Center Column */
     .center-pane {
       border-right: 1px solid var(--border);
-      padding: 20px;
+      padding: 18px;
       display: flex; flex-direction: column;
       overflow-y: auto;
     }
     .pane-header {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
       padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
     }
     .pane-header h2 { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
     .pane-sub { font-size: 12px; color: var(--text-muted); }
     .empty-state {
       background: var(--bg-white); border: 1px solid var(--border); border-radius: 12px;
-      padding: 28px 20px; text-align: center; margin-top: 20px;
+      padding: 26px 18px; text-align: center; margin-top: 16px;
     }
     .empty-state h3 { font-family: var(--font-serif); font-size: 16px; margin-bottom: 6px; }
-    .empty-state p { font-size: 12px; color: var(--text-muted); max-width: 380px; margin: 0 auto; line-height: 1.6; }
+    .empty-state p { font-size: 12px; color: var(--text-muted); max-width: 390px; margin: 0 auto; line-height: 1.6; }
+
+    /* LaTeX Code Box & Snowball Cards */
+    pre.latex-box {
+      font-family: var(--font-mono); font-size: 11px; line-height: 1.55;
+      background: #18181B; color: #F4F4F5; padding: 14px; border-radius: 10px;
+      overflow-x: auto; white-space: pre-wrap; margin-top: 8px;
+    }
+    .snowball-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      background: #FAFAFA;
+    }
 
     /* Right Column (Chat) */
     .chat-pane {
@@ -189,12 +205,12 @@
     }
     .chat-header h2 { font-size: 12px; font-weight: 600; }
     .chat-box {
-      flex: 1; padding: 16px; overflow-y: auto;
+      flex: 1; padding: 14px; overflow-y: auto;
       display: flex; flex-direction: column; gap: 12px;
     }
     .prompt-box {
       background: #FAFAFA; border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; font-size: 12px; color: var(--text-secondary);
+      padding: 12px; font-size: 12px; color: var(--text-secondary);
     }
     .prompt-link {
       display: block; text-align: left; background: none; border: none;
@@ -207,7 +223,7 @@
     }
     .msg-bot {
       align-self: flex-start; background: #FAFAFA; border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; max-width: 95%; font-size: 12px;
+      border-radius: 12px; padding: 14px; max-width: 96%; font-size: 12px;
       display: flex; flex-direction: column; gap: 8px;
     }
     details.think-box {
@@ -225,6 +241,36 @@
       background: #FAFAFA; display: flex; gap: 8px;
     }
 
+    /* Clickable Citation Pill */
+    .cite-pill {
+      display: inline-block; font-family: var(--font-mono); font-size: 10.5px;
+      background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE;
+      padding: 1px 6px; border-radius: 5px; cursor: pointer; font-weight: 500;
+      vertical-align: baseline; transition: 0.12s ease;
+    }
+    .cite-pill:hover { background: #4F46E5; color: #FFFFFF; border-color: #4F46E5; }
+
+    /* Slide-Over Citation Inspection Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(24, 24, 27, 0.35);
+      z-index: 40; display: flex; justify-content: flex-end;
+    }
+    .drawer-panel {
+      width: 480px; max-width: 92vw; height: 100%; background: var(--bg-white);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.08);
+    }
+    .drawer-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: #FAFAFA;
+    }
+    .drawer-body { padding: 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .verbatim-card {
+      background: #FAF9F6; border-left: 3px solid var(--accent);
+      border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 12px; border-radius: 6px; font-size: 12px; line-height: 1.6; color: #27272A;
+    }
+
     /* Prose Markdown Styling */
     .prose h2, .prose h3 { font-family: var(--font-serif); font-weight: 600; margin: 14px 0 6px; color: #09090B; }
     .prose h3 { font-size: 16px; }
@@ -234,12 +280,14 @@
     .prose table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; background: #fff; display: block; overflow-x: auto; }
     .prose th { background: var(--bg-subtle); font-weight: 600; text-align: left; padding: 8px 10px; border: 1px solid var(--border-strong); }
     .prose td { padding: 8px 10px; border: 1px solid var(--border); vertical-align: top; }
+    .prose pre { background: #18181B; color: #F4F4F5; padding: 12px; border-radius: 8px; overflow-x: auto; font-family: var(--font-mono); font-size: 11px; margin: 10px 0; }
     .prose code { font-family: var(--font-mono); font-size: 11px; background: var(--bg-subtle); padding: 2px 5px; border-radius: 4px; }
+    .prose pre code { background: transparent; padding: 0; color: inherit; }
 
     /* Footer */
     footer {
       background: var(--bg-white); border-top: 1px solid var(--border);
-      padding: 8px 24px; display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 20px; display: flex; justify-content: space-between; align-items: center;
       font-size: 11px; color: var(--text-muted); flex-shrink: 0;
     }
     .hidden { display: none !important; }
@@ -247,7 +295,7 @@
     @media (max-width: 960px) {
       body { height: auto; overflow: auto; }
       main { grid-template-columns: 1fr; overflow: visible; }
-      .chat-pane { height: 500px; }
+      .chat-pane { height: 520px; }
     }
   </style>
 </head>
@@ -257,23 +305,21 @@
     <div class="brand">
       <div class="logo-box">श</div>
       <h1>ShodhSutra</h1>
-      <span class="badge-pill">Hybrid RAG • Isolated Session</span>
+      <span class="badge-pill">v3.0 • Multi-Modal Agentic RAG</span>
     </div>
 
     <div class="header-actions">
-      <div class="status-wrap">
-        <span class="status-dot"></span>
-        <span>Nemotron 4-Brain + RRF Ready</span>
-      </div>
+      <button onclick="discoverPapers()" id="discoverBtn" class="btn-outline">Discover Related</button>
+      <button onclick="draftRelatedWork()" id="relatedBtn" class="btn-indigo-outline">Draft Related Work (\LaTeX)</button>
       <button onclick="downloadBibtex()" class="btn-outline">Export .bib</button>
-      <button onclick="generateSynthesis()" id="synthBtn" class="btn-dark">Synthesize Literature Matrix</button>
-      <button onclick="clearCorpus()" class="btn-outline">Clear Session</button>
+      <button onclick="generateSynthesis()" id="synthBtn" class="btn-dark">Synthesize Matrix</button>
+      <button onclick="clearCorpus()" class="btn-outline">Clear</button>
     </div>
   </header>
 
   <main>
     <!-- Left Column -->
-    <aside>
+    <aside class="left-col">
       <div id="dropZone" class="card">
         <div class="card-header">
           <span class="card-title">Ingest Research Corpus</span>
@@ -281,7 +327,7 @@
         </div>
 
         <div class="url-row">
-          <input id="urlInput" type="url" placeholder="Paste arXiv or PDF URL..." />
+          <input id="urlInput" type="text" placeholder="Paste arXiv ID, URL, or PDF link..." />
           <button onclick="importFromUrl()" id="urlBtn" class="btn-dark btn-sm">Fetch</button>
         </div>
 
@@ -313,8 +359,8 @@
     <section class="center-pane">
       <div class="pane-header">
         <div>
-          <h2>Literature Synthesis & Lineage</h2>
-          <p class="pane-sub">Methodology graph, comparative matrix, and gap analysis</p>
+          <h2 id="centerTitle">Literature Synthesis & Analytics</h2>
+          <p id="centerSub" class="pane-sub">Benchmark leaderboard, methodology graph, matrix & LaTeX drafting</p>
         </div>
         <div style="display:flex; gap:6px;">
           <button onclick="copySynthesisMarkdown()" id="copyMdBtn" class="btn-outline btn-sm">Copy Markdown</button>
@@ -322,6 +368,15 @@
         </div>
       </div>
 
+      <!-- Benchmark Chart Container -->
+      <div id="chartContainer" class="card hidden" style="margin-bottom:14px;">
+        <div class="mono-muted" style="text-transform:uppercase; font-size:10px; margin-bottom:8px;">Quantitative Benchmark Comparison</div>
+        <div style="height:190px; position:relative;">
+          <canvas id="benchmarkCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Mermaid Methodology Lineage Diagram Container -->
       <div id="graphContainer" class="card hidden" style="margin-bottom:14px; overflow-x:auto;">
         <div class="mono-muted" style="text-transform:uppercase; font-size:10px; margin-bottom:8px;">Methodology Lineage Graph</div>
         <div id="mermaidRender" style="display:flex; justify-content:center;"></div>
@@ -331,8 +386,8 @@
         <div class="empty-state">
           <h3>No synthesis generated yet</h3>
           <p>
-            Upload local papers or paste an <strong>arXiv URL</strong> on the left, then click
-            <strong>Synthesize Literature Matrix</strong> to render the methodology lineage graph and comparative table.
+            Upload local papers or paste an <strong>arXiv URL / ID</strong> on the left, then click
+            <strong>Synthesize Matrix</strong>, <strong>Draft Related Work (\LaTeX)</strong>, or <strong>Discover Related</strong>.
           </p>
         </div>
       </div>
@@ -343,7 +398,7 @@
       <div class="chat-header">
         <div>
           <h2>Citation-Grounded Research Q&A</h2>
-          <div style="font-size:11px; color:#71717A;">Hybrid RRF retrieval + automated faithfulness audit</div>
+          <div style="font-size:11px; color:#71717A;">Click any <code>[Paper, p. X]</code> badge to inspect page evidence</div>
         </div>
         <span id="routeBadge" class="badge-pill" style="font-size:10px;">IDLE</span>
       </div>
@@ -370,8 +425,22 @@
     </section>
   </main>
 
+  <!-- Slide-Over Citation Evidence Verification Drawer -->
+  <div id="evidenceDrawer" class="drawer-backdrop hidden" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div id="drawerTitle" style="font-size:13px; font-weight:600;">Citation Evidence</div>
+          <div id="drawerMeta" class="mono-muted">Page verification</div>
+        </div>
+        <button onclick="closeDrawer()" class="btn-outline btn-sm">Close</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </div>
+  </div>
+
   <footer>
-    <span>ShodhSutra v2.0 • Hybrid RRF Multi-Document Research Workbench</span>
+    <span>ShodhSutra v3.0 • Hybrid RRF Multi-Document Research Workbench</span>
     <span style="font-weight:500; color:#18181B;">Made by Sourish Dey</span>
   </footer>
 
@@ -389,7 +458,8 @@
       return { 'X-Session-ID': getSessionId(), ...extra };
     }
 
-    let rawSynthesisMarkdown = "";
+    let rawCenterContent = "";
+    let chartInstance = null;
 
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#4F46E5'; });
@@ -417,6 +487,56 @@
       input.focus();
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Converts inline [Filename, p. X] citations into clickable inspection buttons
+    function linkifyCitations(htmlString) {
+      return htmlString.replace(/\[([^\]\n]+?),\s*p\.?\s*(\d+)\]/gi, (match, fname, page) => {
+        const cleanFile = fname.trim().replace(/'/g, "\\'");
+        return `<span class="cite-pill" onclick="inspectCitation('${cleanFile}', ${page})" title="Click to inspect page ${page} source">${escapeHtml(fname.trim())}, p. ${page}</span>`;
+      });
+    }
+
+    async function inspectCitation(filename, pageNum) {
+      const drawer = document.getElementById('evidenceDrawer');
+      const titleEl = document.getElementById('drawerTitle');
+      const metaEl = document.getElementById('drawerMeta');
+      const bodyEl = document.getElementById('drawerBody');
+
+      drawer.classList.remove('hidden');
+      titleEl.innerText = filename;
+      metaEl.innerText = `Loading Page ${pageNum} provenance...`;
+      bodyEl.innerHTML = `<div style="font-family:var(--font-mono); font-size:12px; color:#4F46E5;">Extracting verbatim passage & rendering page snapshot...</div>`;
+
+      const res = await fetch(`/api/inspect?filename=${encodeURIComponent(filename)}&page=${pageNum}`, {
+        headers: sessionHeaders()
+      });
+      const data = await res.json();
+      titleEl.innerText = data.title || data.filename;
+      metaEl.innerText = `${data.filename} • Verified Page ${data.page_num}`;
+
+      let html = `<div class="mono-muted" style="text-transform:uppercase;">Retrieved Verbatim Text (Page ${data.page_num})</div>`;
+      if (data.excerpts && data.excerpts.length) {
+        html += data.excerpts.map(ex => `<div class="verbatim-card">${escapeHtml(ex)}</div>`).join('');
+      } else {
+        html += `<div class="verbatim-card">No text chunk isolated for this exact page number.</div>`;
+      }
+
+      if (data.page_image_b64) {
+        html += `
+          <div class="mono-muted" style="text-transform:uppercase; margin-top:6px;">Rendered PDF Page Snapshot</div>
+          <img src="data:image/png;base64,${data.page_image_b64}" style="width:100%; border:1px solid #E4E4E7; border-radius:8px;" alt="PDF Page ${data.page_num}" />
+        `;
+      }
+      bodyEl.innerHTML = html;
+    }
+
+    function closeDrawer() {
+      document.getElementById('evidenceDrawer').classList.add('hidden');
+    }
+
     async function loadPapers() {
       const res = await fetch('/api/papers', { headers: sessionHeaders() });
       const data = await res.json();
@@ -431,24 +551,29 @@
       list.innerHTML = data.papers.map(p => `
         <div class="paper-card">
           <div class="paper-card-top">
-            <div class="paper-title" title="${p.title}">${p.title}</div>
+            <div class="paper-title" title="${escapeHtml(p.title)}">${escapeHtml(p.title)}</div>
             <button onclick="removePaper('${encodeURIComponent(p.filename)}')" class="remove-btn" title="Remove paper">✕</button>
           </div>
-          <div style="font-size:11px; color:#71717A; margin-top:2px;">${p.authors || ''}</div>
-          <div class="paper-meta">${p.filename} • ${p.page_count}p • ${p.year}</div>
+          <div style="font-size:11px; color:#71717A; margin-top:2px;">${escapeHtml(p.authors || '')}</div>
+          <div class="paper-meta">${escapeHtml(p.filename)} • ${p.page_count}p • ${escapeHtml(p.year)}</div>
           <div class="paper-fields">
-            <div><strong>Problem:</strong> ${p.problem}</div>
-            <div><strong>Method:</strong> ${p.methodology}</div>
-            <div><strong>Metrics:</strong> ${p.metrics}</div>
+            <div><strong>Problem:</strong> ${escapeHtml(p.problem)}</div>
+            <div><strong>Method:</strong> ${escapeHtml(p.methodology)}</div>
+            <div><strong>Metrics:</strong> ${escapeHtml(p.metrics)}</div>
+          </div>
+          <div class="paper-actions">
+            <button onclick="generateBlueprint('${encodeURIComponent(p.filename)}')" class="btn-outline btn-sm" style="width:100%;">
+              &lt;/&gt; Paper-to-Code Blueprint
+            </button>
           </div>
         </div>
       `).join('');
     }
 
-    async function importFromUrl() {
+    async function importFromUrl(overrideUrl = null) {
       const urlInput = document.getElementById('urlInput');
-      const url = urlInput.value.trim();
-      if (!url) return alert("Paste an arXiv abstract/PDF link or direct PDF URL.");
+      const url = (overrideUrl || urlInput.value).trim();
+      if (!url) return alert("Paste an arXiv ID, abstract/PDF link, or direct PDF URL.");
 
       const btn = document.getElementById('urlBtn');
       btn.innerText = "Fetching...";
@@ -464,7 +589,7 @@
           const err = await res.json();
           alert(err.detail || "Could not fetch paper from URL.");
         } else {
-          urlInput.value = "";
+          if (!overrideUrl) urlInput.value = "";
           loadPapers();
         }
       } finally {
@@ -515,21 +640,56 @@
       link.click();
     }
 
+    function renderBenchmarkChart(chartData) {
+      const container = document.getElementById('chartContainer');
+      if (!chartData || !chartData.labels || !chartData.labels.length || !chartData.datasets.length || typeof Chart === 'undefined') {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+      const ctx = document.getElementById('benchmarkCanvas').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      const palette = ['#4F46E5', '#10B981', '#F59E0B', '#0EA5E9'];
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartData.labels,
+          datasets: chartData.datasets.map((ds, i) => ({
+            label: ds.label,
+            data: ds.data,
+            backgroundColor: palette[i % palette.length],
+            borderRadius: 5,
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
     async function generateSynthesis() {
       const btn = document.getElementById('synthBtn');
       const output = document.getElementById('synthesisOutput');
       const graphBox = document.getElementById('graphContainer');
       const mermaidEl = document.getElementById('mermaidRender');
 
-      btn.innerText = "Synthesizing Corpus...";
+      document.getElementById('centerTitle').innerText = "Literature Synthesis & Analytics";
+      document.getElementById('centerSub').innerText = "Benchmark leaderboard, methodology graph, matrix & gap analysis";
+
+      btn.innerText = "Synthesizing...";
       btn.disabled = true;
-      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Nemotron-3-Ultra-550B is building cross-paper synthesis & methodology graph...</p></div>`;
+      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Nemotron-3-Ultra-550B is building cross-paper synthesis, benchmark chart & lineage graph...</p></div>`;
 
       try {
         const res = await fetch('/api/synthesize', { method: 'POST', headers: sessionHeaders() });
         const data = await res.json();
-        rawSynthesisMarkdown = data.synthesis;
-        output.innerHTML = typeof marked !== 'undefined' ? marked.parse(rawSynthesisMarkdown) : `<pre>${rawSynthesisMarkdown}</pre>`;
+        rawCenterContent = data.synthesis;
+        output.innerHTML = typeof marked !== 'undefined' ? marked.parse(rawCenterContent) : `<pre>${escapeHtml(rawCenterContent)}</pre>`;
+
+        renderBenchmarkChart(data.chart);
 
         if (data.mermaid && data.mermaid.trim() && typeof mermaid !== 'undefined') {
           graphBox.classList.remove('hidden');
@@ -543,35 +703,126 @@
           graphBox.classList.add('hidden');
         }
       } finally {
-        btn.innerText = "Synthesize Literature Matrix";
+        btn.innerText = "Synthesize Matrix";
+        btn.disabled = false;
+      }
+    }
+
+    async function draftRelatedWork() {
+      const btn = document.getElementById('relatedBtn');
+      const output = document.getElementById('synthesisOutput');
+      document.getElementById('chartContainer').classList.add('hidden');
+      document.getElementById('graphContainer').classList.add('hidden');
+
+      document.getElementById('centerTitle').innerText = "Autonomous Related Work Section (LaTeX)";
+      document.getElementById('centerSub').innerText = "Grounded with exact \\cite{key} tags matching your Export .bib file";
+
+      btn.innerText = "Drafting LaTeX...";
+      btn.disabled = true;
+      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Nemotron-3-Ultra-550B is drafting Section II (Related Work) with verified BibTeX keys...</p></div>`;
+
+      try {
+        const res = await fetch('/api/related-work', { method: 'POST', headers: sessionHeaders() });
+        const data = await res.json();
+        rawCenterContent = data.latex;
+        output.innerHTML = `
+          <div style="font-size:12px; color:#52525B; margin-bottom:6px;">
+            Ready for Overleaf / IEEE / Elsevier. Pairs directly with <strong>Export .bib</strong>.
+          </div>
+          <pre class="latex-box">${escapeHtml(rawCenterContent)}</pre>
+        `;
+      } finally {
+        btn.innerText = "Draft Related Work (\\LaTeX)";
+        btn.disabled = false;
+      }
+    }
+
+    async function generateBlueprint(encodedFilename) {
+      const output = document.getElementById('synthesisOutput');
+      document.getElementById('chartContainer').classList.add('hidden');
+      document.getElementById('graphContainer').classList.add('hidden');
+
+      document.getElementById('centerTitle').innerText = "Paper-to-Code Implementation Blueprint";
+      document.getElementById('centerSub').innerText = "PyTorch architecture skeleton, loss equations & LaTeX Algorithm 1";
+      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Extracting mathematical formulations & generating PyTorch skeleton...</p></div>`;
+
+      const res = await fetch(`/api/blueprint/${encodedFilename}`, { method: 'POST', headers: sessionHeaders() });
+      const data = await res.json();
+      rawCenterContent = data.blueprint || "Could not generate blueprint.";
+      output.innerHTML = typeof marked !== 'undefined' ? marked.parse(rawCenterContent) : `<pre>${escapeHtml(rawCenterContent)}</pre>`;
+    }
+
+    async function discoverPapers() {
+      const btn = document.getElementById('discoverBtn');
+      const output = document.getElementById('synthesisOutput');
+      document.getElementById('chartContainer').classList.add('hidden');
+      document.getElementById('graphContainer').classList.add('hidden');
+
+      document.getElementById('centerTitle').innerText = "Semantic Scholar Citation Snowballing";
+      document.getElementById('centerSub').innerText = "Foundational references & newer follow-up works discovered via Semantic Scholar";
+
+      btn.innerText = "Discovering...";
+      btn.disabled = true;
+      output.innerHTML = `<div class="empty-state"><p style="font-family:var(--font-mono); color:#4F46E5;">Querying Semantic Scholar citation graph for open-access references & follow-ups...</p></div>`;
+
+      try {
+        const res = await fetch('/api/discover', { headers: sessionHeaders() });
+        const data = await res.json();
+
+        const renderGroup = (title, items) => {
+          if (!items || !items.length) {
+            return `<h3>${title}</h3><p style="font-size:12px; color:#71717A;">No open-access arXiv/PDF matches found for current session papers.</p>`;
+          }
+          return `<h3>${title}</h3>` + items.map(item => `
+            <div class="snowball-item">
+              <div>
+                <div style="font-weight:600; font-size:12px; color:#18181B;">${escapeHtml(item.title)}</div>
+                <div style="font-size:11px; color:#71717A; margin-top:2px;">${escapeHtml(item.authors)} • ${item.year} (${escapeHtml(item.source)})</div>
+              </div>
+              <button onclick="importFromUrl('${escapeHtml(item.url)}')" class="btn-dark btn-sm" style="shrink:0; white-space:nowrap;">
+                + Ingest
+              </button>
+            </div>
+          `).join('');
+        };
+
+        output.innerHTML =
+          renderGroup("Foundational References (Cited by Your Corpus)", data.foundational) +
+          renderGroup("Newer Follow-Up Studies (Citing Your Corpus)", data.follow_up);
+      } finally {
+        btn.innerText = "Discover Related";
         btn.disabled = false;
       }
     }
 
     function copySynthesisMarkdown() {
-      if (!rawSynthesisMarkdown) return;
-      navigator.clipboard.writeText(rawSynthesisMarkdown);
+      if (!rawCenterContent) return;
+      navigator.clipboard.writeText(rawCenterContent);
       const btn = document.getElementById('copyMdBtn');
       btn.innerText = "Copied";
       setTimeout(() => { btn.innerText = "Copy Markdown"; }, 1500);
     }
 
     function copySynthesisLatex() {
-      if (!rawSynthesisMarkdown) return;
-      const lines = rawSynthesisMarkdown.split('\n').filter(l => l.trim().startsWith('|'));
-      const dataRows = lines.filter(l => !l.includes('---'));
-      if (!dataRows.length) {
-        navigator.clipboard.writeText(rawSynthesisMarkdown);
+      if (!rawCenterContent) return;
+      if (rawCenterContent.includes('\\section{') || rawCenterContent.includes('\\begin{')) {
+        navigator.clipboard.writeText(rawCenterContent);
       } else {
-        const parsedRows = dataRows.map(r =>
-          r.split('|').slice(1, -1).map(c => c.trim().replace(/&/g, '\\&').replace(/%/g, '\\%'))
-        );
-        const cols = 'l'.repeat(parsedRows[0].length);
-        const latexBody = parsedRows.map((row, idx) =>
-          row.join(' & ') + ' \\\\' + (idx === 0 ? ' \\hline' : '')
-        ).join('\n');
-        const latexTable = `\\begin{table}[htbp]\n\\centering\n\\caption{Comparative Literature Synthesis}\n\\begin{tabular}{${cols}}\n\\hline\n${latexBody}\n\\hline\n\\end{tabular}\n\\end{table}`;
-        navigator.clipboard.writeText(latexTable);
+        const lines = rawCenterContent.split('\n').filter(l => l.trim().startsWith('|'));
+        const dataRows = lines.filter(l => !l.includes('---'));
+        if (!dataRows.length) {
+          navigator.clipboard.writeText(rawCenterContent);
+        } else {
+          const parsedRows = dataRows.map(r =>
+            r.split('|').slice(1, -1).map(c => c.trim().replace(/&/g, '\\&').replace(/%/g, '\\%'))
+          );
+          const cols = 'l'.repeat(parsedRows[0].length);
+          const latexBody = parsedRows.map((row, idx) =>
+            row.join(' & ') + ' \\\\' + (idx === 0 ? ' \\hline' : '')
+          ).join('\n');
+          const latexTable = `\\begin{table}[htbp]\n\\centering\n\\caption{Comparative Literature Synthesis}\n\\begin{tabular}{${cols}}\n\\hline\n${latexBody}\n\\hline\n\\end{tabular}\n\\end{table}`;
+          navigator.clipboard.writeText(latexTable);
+        }
       }
       const btn = document.getElementById('copyTexBtn');
       btn.innerText = "LaTeX Copied";
@@ -580,7 +831,8 @@
 
     async function clearCorpus() {
       await fetch('/api/clear', { method: 'POST', headers: sessionHeaders() });
-      rawSynthesisMarkdown = "";
+      rawCenterContent = "";
+      document.getElementById('chartContainer').classList.add('hidden');
       document.getElementById('graphContainer').classList.add('hidden');
       document.getElementById('synthesisOutput').innerHTML = `<div class="empty-state"><p>Session corpus cleared. Upload files or paste an arXiv URL to begin.</p></div>`;
       loadPapers();
@@ -654,12 +906,13 @@
               thinkEl.innerText = thinkingBuffer;
             } else if (evt.type === "answer") {
               answerMarkdown += evt.text;
-              ansEl.innerHTML = typeof marked !== 'undefined' ? marked.parse(answerMarkdown) : answerMarkdown;
+              const rendered = typeof marked !== 'undefined' ? marked.parse(answerMarkdown) : escapeHtml(answerMarkdown);
+              ansEl.innerHTML = linkifyCitations(rendered);
               chatBox.scrollTop = chatBox.scrollHeight;
             } else if (evt.type === "audit") {
               auditEl.classList.remove('hidden');
               const color = evt.score >= 85 ? '#047857' : '#B45309';
-              auditEl.innerHTML = `<span style="color:${color}; font-weight:600;">✓ Citation Faithfulness: ${evt.score}% Verified</span><span style="color:#71717A;">${evt.verdict}</span>`;
+              auditEl.innerHTML = `<span style="color:${color}; font-weight:600;">✓ Citation Faithfulness: ${evt.score}% Verified</span><span style="color:#71717A;">${escapeHtml(evt.verdict)}</span>`;
               chatBox.scrollTop = chatBox.scrollHeight;
             }
           }
